@@ -1,12 +1,14 @@
-# M3 Membership + AI + Checkin Implementation Plan
+# M3 Membership UI Shell + AI + Checkin Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 接入微信支付完成会员订阅流程，实现 DeepSeek AI 洗稿（付费功能），开放段落翻译和查词深度信息给会员，构建完整的学习打卡循环（设置、自动触发判定、顶栏图标、打卡中心页、分享卡片、多挑战并行）。
+> **V1 重要变更**：用户暂无企业资质办理微信支付商户号。**V1 不接入真实微信支付**，所有付费功能改为 UI 壳：定价页可看、按钮可点，但点击付费/解锁会员功能时弹"付费功能开发中，敬请期待"。代码框架、数据库表、API 路由全部建好，等微信支付商户号到位后只需打开 `ENABLE_PAID_TIER=true` 即可启用。
 
-**Architecture:** 支付走"创建订单 → 微信 Native 二维码 → 用户支付 → webhook 回调更新 memberships"流程。会员校验作为 server-side helper 嵌入受保护路由。打卡设置 / 日历 / 分享 全部全员免费。AI 洗稿作为 ParseEditor 内可选按钮，会员可见。
+**Goal:** 搭建会员体系的完整 UI 壳（定价页、会员中心、付费触发提示），实现 DeepSeek AI 洗稿（V1 占位）、段落翻译（V1 占位）、查词深度信息（V1 占位），构建完整的学习打卡循环（设置、自动触发判定、顶栏图标、打卡中心页、分享卡片、多挑战并行）。打卡完全免费。
 
-**Tech Stack:** 微信支付 v3 (Native), DeepSeek API (OpenAI 兼容), date-fns 时区处理, html2canvas (打卡分享卡片), Drizzle ORM
+**Architecture:** 会员校验作为 server-side helper（V1 永远返回 free），所有"会员独享"功能的按钮触发统一的 `付费功能开发中` 提示组件。AI 洗稿、段落翻译、深度查词的服务端实现先**不写真实 DeepSeek 调用**，直接返回 `feature_not_available_in_v1`（避免 V1 内 DeepSeek 费用爆掉）。打卡功能全员免费、完整实现。
+
+**Tech Stack:** ~~微信支付 v3~~（V2）, ~~DeepSeek API~~（V2 启用真实调用）, date-fns 时区处理, html-to-image (打卡分享卡片), Drizzle ORM
 
 **前置**：M1 + M2 已合并，所有 13 张表 + papers/questions/attempts 数据流通畅。
 
@@ -67,9 +69,9 @@ exam-reader-prototype/
 
 ---
 
-## Phase 1: 会员校验基础设施
+## Phase 1: 会员校验基础设施（V1 仅占位）
 
-### Task 1: server-side 会员校验工具
+### Task 1: server-side 会员校验工具（V1 永远返回 free）
 
 **Files:**
 - Create: `src/lib/membership.ts`
@@ -89,11 +91,18 @@ import { eq } from 'drizzle-orm'
 
 export type Tier = 'free' | 'monthly' | 'yearly'
 
+// V1 全局开关：未配置 ENABLE_PAID_TIER=true 时所有用户都视为 free
+// 等微信支付商户号到位后只需在 .env.local 设 ENABLE_PAID_TIER=true 即启用真实付费判定
+const PAID_ENABLED = process.env.ENABLE_PAID_TIER === 'true'
+
 export async function getMembership(userId: string): Promise<{
   tier: Tier
   isMember: boolean
   expiresAt: Date | null
 }> {
+  if (!PAID_ENABLED) {
+    return { tier: 'free', isMember: false, expiresAt: null }
+  }
   const m = (await db.select().from(memberships).where(eq(memberships.userId, userId)).limit(1))[0]
   if (!m) return { tier: 'free', isMember: false, expiresAt: null }
   const expired = m.expiresAt && m.expiresAt < new Date()
@@ -145,7 +154,15 @@ git commit -m "feat: GET /api/membership/status"
 
 ---
 
-## Phase 2: 微信支付订单
+## Phase 2: 微信支付订单（V1 跳过，留待 V2 启用）
+
+> **V1 状态：跳过 Task 3-6**（微信支付 SDK、订单创建、webhook 回调、扫码弹窗），直接进入 Task 7（定价页 UI 壳）和 Task 8（会员中心 UI 壳）。
+>
+> Task 7 和 Task 8 改为：
+> - 定价页 UI 完整展示，但"立即开通"按钮点击触发 `FeatureNotReadyDialog`（在 Task 11 创建的统一组件），文案 "付费功能开发中，敬请期待"
+> - 会员中心仅展示当前 tier = free，不显示"到期时间"等付费相关字段
+>
+> Task 3-6 的代码定义保留作为 V2 启用时参考。Codex 跑到 Phase 2 直接进入 Task 7，并把 PricingCard 的 buy 函数改为弹 FeatureNotReadyDialog。
 
 ### Task 3: 微信支付 SDK 封装
 
@@ -470,20 +487,51 @@ git commit -m "feat: WechatPayDialog with QR + polling for paid status"
 
 ---
 
-### Task 7: PricingCard 组件 + 定价页
+### Task 7: PricingCard 组件 + 定价页（V1 UI 壳）
 
 **Files:**
 - Create: `src/components/membership/PricingCard.tsx`
+- Create: `src/components/membership/FeatureNotReadyDialog.tsx`
 - Create: `src/app/(marketing)/pricing/page.tsx`
 
-- [ ] **Step 1: 创建 PricingCard**
+- [ ] **Step 1: 创建 FeatureNotReadyDialog（V1 全站统一的"暂未开放"提示）**
+
+```typescript
+// src/components/membership/FeatureNotReadyDialog.tsx
+'use client'
+
+interface Props {
+  feature: string
+  onClose: () => void
+}
+
+export function FeatureNotReadyDialog({ feature, onClose }: Props) {
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={onClose}>
+      <div
+        className="bg-white rounded-xl p-6 w-80 text-center"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <p className="text-lg font-semibold mb-2">付费功能开发中</p>
+        <p className="text-sm text-gray-600 mb-4">
+          {feature}<br />敬请期待
+        </p>
+        <button onClick={onClose} className="px-4 py-1 text-sm bg-black text-white rounded">
+          知道了
+        </button>
+      </div>
+    </div>
+  )
+}
+```
+
+- [ ] **Step 2: 创建 PricingCard（V1 不接微信支付，点击弹 FeatureNotReadyDialog）**
 
 ```typescript
 'use client'
 
 import { useState } from 'react'
-import { WechatPayDialog } from './WechatPayDialog'
-import { useRouter } from 'next/navigation'
+import { FeatureNotReadyDialog } from './FeatureNotReadyDialog'
 
 interface Props {
   tier: 'monthly' | 'yearly'
@@ -493,22 +541,7 @@ interface Props {
 }
 
 export function PricingCard({ tier, price, features, highlight }: Props) {
-  const router = useRouter()
-  const [order, setOrder] = useState<{ orderId: string; codeUrl: string } | null>(null)
-
-  async function buy() {
-    const r = await fetch('/api/membership/order', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ tier }),
-    })
-    if (r.status === 401) {
-      router.push('/login')
-      return
-    }
-    const d = await r.json()
-    setOrder({ orderId: d.orderId, codeUrl: d.codeUrl })
-  }
+  const [showDialog, setShowDialog] = useState(false)
 
   return (
     <div className={`border rounded-xl p-6 flex flex-col gap-3 ${highlight ? 'border-black shadow-lg' : ''}`}>
@@ -517,15 +550,16 @@ export function PricingCard({ tier, price, features, highlight }: Props) {
       <ul className="flex-1 text-sm text-gray-600 space-y-1">
         {features.map((f) => <li key={f}>• {f}</li>)}
       </ul>
-      <button onClick={buy} className="bg-black text-white py-2 rounded-md hover:bg-gray-800">
+      <button
+        onClick={() => setShowDialog(true)}
+        className="bg-black text-white py-2 rounded-md hover:bg-gray-800"
+      >
         立即开通
       </button>
-      {order && (
-        <WechatPayDialog
-          orderId={order.orderId}
-          codeUrl={order.codeUrl}
-          onPaid={() => router.push('/membership?success=1')}
-          onClose={() => setOrder(null)}
+      {showDialog && (
+        <FeatureNotReadyDialog
+          feature={tier === 'monthly' ? '月度会员订阅' : '年度会员订阅'}
+          onClose={() => setShowDialog(false)}
         />
       )}
     </div>
@@ -620,9 +654,13 @@ git commit -m "feat: /membership shows tier + expiry"
 
 ---
 
-## Phase 3: AI 洗稿
+## Phase 3: AI 洗稿（V1 UI 壳，不接入真实 DeepSeek 调用）
 
-### Task 9: DeepSeek 封装
+> **V1 状态：跳过 Task 9 (DeepSeek 封装) 和 Task 10 (polish API 真实实现)**。
+> 直接做 Task 11（PolishButton UI 组件），按钮点击触发 FeatureNotReadyDialog。
+> Codex 跑到 Phase 3 直接进入 Task 11，跳过 Task 9-10。
+
+### Task 9: DeepSeek 封装（V2 启用，V1 跳过）
 
 **Files:**
 - Create: `src/lib/ai.ts`
@@ -761,82 +799,36 @@ git commit -m "feat: POST /api/parse/[paperId]/polish runs DeepSeek (member only
 
 ---
 
-### Task 11: PolishButton 组件 + UpgradePrompt
+### Task 11: PolishButton 组件（V1 直接弹 FeatureNotReadyDialog）
 
 **Files:**
 - Create: `src/components/upload/PolishButton.tsx`
-- Create: `src/components/membership/UpgradePrompt.tsx`
 
-- [ ] **Step 1: 创建 UpgradePrompt**
+> 注：本任务原计划同时创建 `UpgradePrompt.tsx`（提示开通会员）。V1 因为没付费体系，统一用 Task 7 创建的 `FeatureNotReadyDialog`，不需要 UpgradePrompt。Codex 跑 V1 时跳过 UpgradePrompt 创建。
 
-```typescript
-'use client'
-
-import Link from 'next/link'
-
-interface Props {
-  feature: string
-  onClose: () => void
-}
-
-export function UpgradePrompt({ feature, onClose }: Props) {
-  return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl p-6 w-80 text-center">
-        <p className="text-lg font-semibold mb-2">这个功能要开通会员</p>
-        <p className="text-sm text-gray-600 mb-4">{feature}</p>
-        <div className="flex gap-2 justify-center">
-          <button onClick={onClose} className="px-3 py-1 text-sm border rounded">下次再说</button>
-          <Link href="/pricing" className="px-3 py-1 text-sm bg-black text-white rounded">查看会员</Link>
-        </div>
-      </div>
-    </div>
-  )
-}
-```
-
-- [ ] **Step 2: 创建 PolishButton**
+- [ ] **Step 1: 创建 PolishButton（V1 点击弹 FeatureNotReadyDialog）**
 
 ```typescript
 'use client'
 
 import { useState } from 'react'
-import { UpgradePrompt } from '@/components/membership/UpgradePrompt'
+import { FeatureNotReadyDialog } from '@/components/membership/FeatureNotReadyDialog'
 
-interface Props {
-  paperId: string
-  onPolished: () => void
-}
-
-export function PolishButton({ paperId, onPolished }: Props) {
-  const [busy, setBusy] = useState(false)
-  const [needUpgrade, setNeedUpgrade] = useState(false)
-
-  async function run() {
-    setBusy(true)
-    try {
-      const r = await fetch(`/api/parse/${paperId}/polish`, { method: 'POST' })
-      if (r.status === 402) { setNeedUpgrade(true); return }
-      if (!r.ok) { alert('AI 洗稿失败，请重试'); return }
-      onPolished()
-    } finally {
-      setBusy(false)
-    }
-  }
+export function PolishButton(_props: { paperId: string; onPolished: () => void }) {
+  const [showDialog, setShowDialog] = useState(false)
 
   return (
     <>
       <button
-        onClick={run}
-        disabled={busy}
-        className="bg-purple-600 text-white text-sm px-3 py-1.5 rounded disabled:opacity-50"
+        onClick={() => setShowDialog(true)}
+        className="bg-purple-600 text-white text-sm px-3 py-1.5 rounded"
       >
-        {busy ? 'AI 整理中…' : '✨ AI 洗稿'}
+        ✨ AI 洗稿
       </button>
-      {needUpgrade && (
-        <UpgradePrompt
+      {showDialog && (
+        <FeatureNotReadyDialog
           feature="AI 洗稿能让 OCR 后乱掉的题目重新规整"
-          onClose={() => setNeedUpgrade(false)}
+          onClose={() => setShowDialog(false)}
         />
       )}
     </>
@@ -864,9 +856,13 @@ git commit -m "feat: PolishButton + UpgradePrompt; integrate into ParseEditor"
 
 ---
 
-## Phase 4: 段落翻译与查词深度信息
+## Phase 4: 段落翻译与查词深度信息（V1 UI 壳）
 
-### Task 12: POST /api/translate/paragraph
+> **V1 状态：跳过 Task 12 (translate API 真实实现) 和 Task 14 (deep dict API)**。
+> 直接做 Task 13 (ParagraphTranslate UI) 和 Task 15 (DictPanelDeep)，两者都改为点击弹 FeatureNotReadyDialog。
+> Codex 跑 V1 时跳过 Task 12 和 Task 14。
+
+### Task 12: POST /api/translate/paragraph（V2 启用，V1 跳过）
 
 **Files:**
 - Create: `src/app/api/translate/paragraph/route.ts`
@@ -929,48 +925,22 @@ git commit -m "feat: POST /api/translate/paragraph (member only)"
 'use client'
 
 import { useState } from 'react'
-import { UpgradePrompt } from '@/components/membership/UpgradePrompt'
+import { FeatureNotReadyDialog } from '@/components/membership/FeatureNotReadyDialog'
 
-interface Props {
-  text: string
-}
-
-export function ParagraphTranslate({ text }: Props) {
-  const [open, setOpen] = useState(false)
-  const [translation, setTranslation] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [needUpgrade, setNeedUpgrade] = useState(false)
-
-  async function toggle() {
-    if (open) { setOpen(false); return }
-    if (translation) { setOpen(true); return }
-    setLoading(true)
-    const r = await fetch('/api/translate/paragraph', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text }),
-    })
-    if (r.status === 402) { setLoading(false); setNeedUpgrade(true); return }
-    const d = await r.json()
-    setTranslation(d.translation)
-    setOpen(true)
-    setLoading(false)
-  }
+export function ParagraphTranslate(_props: { text: string }) {
+  const [showDialog, setShowDialog] = useState(false)
 
   return (
     <>
       <button
-        onClick={toggle}
+        onClick={() => setShowDialog(true)}
         className="text-xs text-blue-600 hover:underline ml-2"
-        title="段落翻译（会员）"
+        title="段落翻译"
       >
-        {loading ? '翻译中…' : open ? '收起译文' : '看译文'}
+        看译文
       </button>
-      {open && translation && (
-        <div className="mt-1 p-2 bg-blue-50 text-sm rounded">{translation}</div>
-      )}
-      {needUpgrade && (
-        <UpgradePrompt feature="段落翻译让你点段就看译文" onClose={() => setNeedUpgrade(false)} />
+      {showDialog && (
+        <FeatureNotReadyDialog feature="段落翻译让你点段就看译文" onClose={() => setShowDialog(false)} />
       )}
     </>
   )
@@ -1004,7 +974,9 @@ git commit -m "feat: per-paragraph translation toggle (member only)"
 
 ---
 
-### Task 14: 查词深度信息 - GET /api/dictionary/word
+### Task 14: 查词深度信息 - GET /api/dictionary/word（V2 启用）
+
+> **V1 状态：跳过本任务**。V1 沿用 M1 已有的 `/api/dictionary/batch`（仅基础字段：word, phonetic, translation_zh, pos），无需深度字段路由。DictPanelDeep（Task 15）在 V1 内只展示基础字段并对深度字段位置显示"会员可看"占位文案。
 
 **Files:**
 - Create: `src/app/api/dictionary/word/route.ts`
@@ -1831,7 +1803,7 @@ Run: `npm run dev`
 - [ ] **Step 4: 提交**
 
 ```bash
-git commit --allow-empty -m "chore: M3 e2e verification (payment, polish, checkin)"
+git commit --allow-empty -m "chore: M3 e2e verification (UI shell + polish stub + checkin)"
 ```
 
 ---
@@ -1842,22 +1814,44 @@ git commit --allow-empty -m "chore: M3 e2e verification (payment, polish, checki
 
 ```bash
 git checkout main
-git merge m3-membership-ai-checkin --no-ff -m "feat(m3): wechat-pay membership + DeepSeek polish + checkin loop"
+git merge m3-membership-ai-checkin --no-ff -m "feat(m3): membership UI shell + AI feature stubs + checkin loop (V1, no real payment)"
 git branch -d m3-membership-ai-checkin
 ```
 
 ---
 
-## 验收 Checklist
+## V1 验收 Checklist
 
-- [ ] 微信支付下单 → 扫码 → webhook → 会员状态更新
-- [ ] /membership 显示当前 tier + 到期时间
-- [ ] AI 洗稿非会员看到 UpgradePrompt，会员能用
-- [ ] 段落翻译非会员看到 UpgradePrompt，会员能用
-- [ ] 查词面板会员看到深度字段，非会员仅基础
+**会员体系（UI 壳）**
+
+- [ ] /pricing 月度/年度卡片显示，点"立即开通"弹 FeatureNotReadyDialog
+- [ ] /membership 显示当前 tier=free（V1 无付费）
+- [ ] 整站没有真实微信支付调用
+
+**AI 功能（UI 壳）**
+
+- [ ] ParseEditor 内"✨ AI 洗稿"按钮存在，点击弹 FeatureNotReadyDialog
+- [ ] ReadingTextRenderer 段落末尾"看译文"按钮存在，点击弹 FeatureNotReadyDialog
+
+**学习打卡（完整功能）**
+
 - [ ] /checkin 创建挑战 + 多挑战并存
 - [ ] 完成答题自动写入 checkins，挑战进度更新
-- [ ] 顶栏 CheckinIcon 反映今日是否打卡
+- [ ] 顶栏 CheckinIcon 反映今日是否打卡（橙色 vs 灰色）
 - [ ] ShareCard 能生成并下载图片
 - [ ] CalendarHeatmap 显示 90 天打卡密度
+
+**通用**
+
 - [ ] `npm run build` 通过
+- [ ] 全站无对 DeepSeek、微信支付的真实 HTTP 调用
+
+## V2 启用付费时要补的（不属于 V1 验收）
+
+- 申请微信支付商户号 + 证书
+- 实现 Task 3-6 的真实代码
+- 实现 Task 9-10 的真实 DeepSeek 调用
+- 实现 Task 12 的真实段落翻译
+- 实现 Task 14 的真实深度查词路由
+- 修改 PricingCard、PolishButton、ParagraphTranslate 把 FeatureNotReadyDialog 改为真实业务逻辑
+- 在 `.env.local` 设 `ENABLE_PAID_TIER=true`
