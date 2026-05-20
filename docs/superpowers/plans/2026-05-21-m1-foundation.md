@@ -177,7 +177,7 @@ git commit -m "chore: install Next.js 15, Drizzle, better-auth, Aliyun SMS"
 **Files:**
 - Modify: `package.json`
 
-- [ ] **Step 1: 替换 scripts 字段**
+- [x] **Step 1: 替换 scripts 字段**
 
 将 `package.json` 中 `"scripts"` 替换为：
 
@@ -197,19 +197,19 @@ git commit -m "chore: install Next.js 15, Drizzle, better-auth, Aliyun SMS"
 }
 ```
 
-- [ ] **Step 2: 移除 Vite 相关 devDependencies**
+- [x] **Step 2: 移除 Vite 相关 devDependencies**
 
 ```bash
 npm uninstall vite @vitejs/plugin-react @tailwindcss/vite
 ```
 
-- [ ] **Step 3: 安装 Tailwind v4 的 PostCSS 适配**
+- [x] **Step 3: 安装 Tailwind v4 的 PostCSS 适配**
 
 ```bash
 npm install -D @tailwindcss/postcss postcss
 ```
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```bash
 git add package.json package-lock.json
@@ -226,7 +226,7 @@ git commit -m "chore: switch scripts to Next.js, remove Vite deps, add Tailwind 
 - Modify: `tsconfig.json`
 - Delete: `vite.config.ts`
 
-- [ ] **Step 1: 创建 next.config.ts**
+- [x] **Step 1: 创建 next.config.ts**
 
 ```typescript
 import type { NextConfig } from 'next'
@@ -241,7 +241,7 @@ const nextConfig: NextConfig = {
 export default nextConfig
 ```
 
-- [ ] **Step 2: 创建 postcss.config.mjs**
+- [x] **Step 2: 创建 postcss.config.mjs**
 
 ```javascript
 export default {
@@ -251,7 +251,7 @@ export default {
 }
 ```
 
-- [ ] **Step 3: 用 Next.js 模板替换 tsconfig.json**
+- [x] **Step 3: 用 Next.js 模板替换 tsconfig.json**
 
 ```json
 {
@@ -279,19 +279,19 @@ export default {
 }
 ```
 
-- [ ] **Step 4: 删除 Vite 配置和 index.html**
+- [x] **Step 4: 删除 Vite 配置和 index.html**
 
 ```bash
 rm vite.config.ts index.html
 ```
 
-- [ ] **Step 5: 删除 tsconfig.app.json 与 tsconfig.node.json**
+- [x] **Step 5: 删除 tsconfig.app.json 与 tsconfig.node.json**
 
 ```bash
 rm tsconfig.app.json tsconfig.node.json
 ```
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 git add -A
@@ -305,13 +305,13 @@ git commit -m "chore: configure Next.js, PostCSS, tsconfig; remove Vite configs"
 **Files:**
 - Move 6 components from `src/components/*.tsx` to `src/components/reader/`
 
-- [ ] **Step 1: 创建目录**
+- [x] **Step 1: 创建目录**
 
 ```bash
 mkdir -p src/components/reader
 ```
 
-- [ ] **Step 2: 移动 6 个阅读器组件**
+- [x] **Step 2: 移动 6 个阅读器组件**
 
 ```bash
 git mv src/components/CommandBar.tsx src/components/reader/CommandBar.tsx
@@ -322,7 +322,7 @@ git mv src/components/BottomAnswerBar.tsx src/components/reader/BottomAnswerBar.
 git mv src/components/ResultsDialog.tsx src/components/reader/ResultsDialog.tsx
 ```
 
-- [ ] **Step 3: 提交移动**
+- [x] **Step 3: 提交移动**
 
 ```bash
 git commit -m "refactor: group reader components under components/reader/"
@@ -336,13 +336,13 @@ git commit -m "refactor: group reader components under components/reader/"
 - Create: `src/app/layout.tsx`
 - Create: `src/app/globals.css`
 
-- [ ] **Step 1: 把 src/index.css 移成 globals.css**
+- [x] **Step 1: 把 src/index.css 移成 globals.css**
 
 ```bash
 git mv src/index.css src/app/globals.css
 ```
 
-- [ ] **Step 2: 创建 src/app/layout.tsx**
+- [x] **Step 2: 创建 src/app/layout.tsx**
 
 ```typescript
 import type { Metadata } from 'next'
@@ -366,13 +366,13 @@ export default function RootLayout({
 }
 ```
 
-- [ ] **Step 3: 删除旧的 src/main.tsx**
+- [x] **Step 3: 删除旧的 src/main.tsx**
 
 ```bash
 rm src/main.tsx
 ```
 
-- [ ] **Step 4: 验证 globals.css 中 @import "tailwindcss" 这一行存在**
+- [x] **Step 4: 验证 globals.css 中 @import "tailwindcss" 这一行存在**
 
 Run: `head -5 src/app/globals.css`
 Expected: 第一行类似 `@import "tailwindcss";`，若不存在则补上：
@@ -381,7 +381,7 @@ Expected: 第一行类似 `@import "tailwindcss";`，若不存在则补上：
 @import "tailwindcss";
 ```
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add -A
@@ -396,7 +396,7 @@ git commit -m "feat: add Next.js root layout and migrate global CSS"
 - Create: `src/app/(marketing)/layout.tsx`
 - Create: `src/app/(marketing)/page.tsx`
 
-- [ ] **Step 1: 创建 marketing 路由组布局**
+- [x] **Step 1: 创建 marketing 路由组布局**
 
 ```typescript
 export default function MarketingLayout({
@@ -408,7 +408,7 @@ export default function MarketingLayout({
 }
 ```
 
-- [ ] **Step 2: 创建营销首页 placeholder**
+- [x] **Step 2: 创建营销首页 placeholder**
 
 ```typescript
 import Link from 'next/link'
@@ -429,12 +429,12 @@ export default function MarketingHomePage() {
 }
 ```
 
-- [ ] **Step 3: 启动开发服务器验证**
+- [x] **Step 3: 启动开发服务器验证**
 
 Run: `npm run dev`
 Expected: 控制台显示 `Local: http://localhost:3000`，访问能看到"考研英语真题阅读器"标题。
 
-- [ ] **Step 4: 停止服务器并提交**
+- [x] **Step 4: 停止服务器并提交**
 
 按 Ctrl+C 停止 dev server。
 
@@ -454,7 +454,7 @@ git commit -m "feat: add minimal marketing home page to verify Next.js boots"
 - Create: `src/db/client.ts`
 - Modify: `.env.example`
 
-- [ ] **Step 1: 创建 drizzle.config.ts**
+- [x] **Step 1: 创建 drizzle.config.ts**
 
 ```typescript
 import { defineConfig } from 'drizzle-kit'
@@ -469,7 +469,7 @@ export default defineConfig({
 })
 ```
 
-- [ ] **Step 2: 创建 src/db/client.ts**
+- [x] **Step 2: 创建 src/db/client.ts**
 
 ```typescript
 import { drizzle } from 'drizzle-orm/node-postgres'
@@ -485,7 +485,7 @@ export const db = drizzle(pool)
 export type Db = typeof db
 ```
 
-- [ ] **Step 3: 更新 .env.example 加入必需环境变量**
+- [x] **Step 3: 更新 .env.example 加入必需环境变量**
 
 ```text
 # 既有
@@ -509,7 +509,7 @@ WECHAT_APP_SECRET="<secret>"
 WECHAT_REDIRECT_URI="http://localhost:3000/api/wechat/callback"
 ```
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```bash
 git add -A
@@ -523,7 +523,7 @@ git commit -m "feat: configure Drizzle ORM and document required env vars"
 **Files:**
 - Create: `src/db/schema.ts`
 
-- [ ] **Step 1: 创建 schema.ts（用户+会话部分）**
+- [x] **Step 1: 创建 schema.ts（用户+会话部分）**
 
 ```typescript
 import {
@@ -573,7 +573,7 @@ export const verifications = pgTable('verifications', {
 })
 ```
 
-- [ ] **Step 2: 提交（先只提交用户系统，分批 push）**
+- [x] **Step 2: 提交（先只提交用户系统，分批 push）**
 
 ```bash
 git add src/db/schema.ts
@@ -587,7 +587,7 @@ git commit -m "feat: add users/sessions/verifications schema"
 **Files:**
 - Modify: `src/db/schema.ts`
 
-- [ ] **Step 1: 在 schema.ts 末尾追加**
+- [x] **Step 1: 在 schema.ts 末尾追加**
 
 ```typescript
 export const memberships = pgTable('memberships', {
@@ -611,7 +611,7 @@ export const orders = pgTable('orders', {
 })
 ```
 
-- [ ] **Step 2: 提交**
+- [x] **Step 2: 提交**
 
 ```bash
 git add src/db/schema.ts
@@ -625,7 +625,7 @@ git commit -m "feat: add memberships and orders schema"
 **Files:**
 - Modify: `src/db/schema.ts`
 
-- [ ] **Step 1: 在 schema.ts 末尾追加**
+- [x] **Step 1: 在 schema.ts 末尾追加**
 
 ```typescript
 export const papers = pgTable(
@@ -672,7 +672,7 @@ export const questions = pgTable(
 )
 ```
 
-- [ ] **Step 2: 提交**
+- [x] **Step 2: 提交**
 
 ```bash
 git add src/db/schema.ts
@@ -686,7 +686,7 @@ git commit -m "feat: add papers and questions schema with multi-question-type su
 **Files:**
 - Modify: `src/db/schema.ts`
 
-- [ ] **Step 1: 在 schema.ts 末尾追加**
+- [x] **Step 1: 在 schema.ts 末尾追加**
 
 ```typescript
 export const attemptSessions = pgTable(
@@ -786,7 +786,7 @@ export const checkins = pgTable(
 )
 ```
 
-- [ ] **Step 2: 提交**
+- [x] **Step 2: 提交**
 
 ```bash
 git add src/db/schema.ts
@@ -800,26 +800,26 @@ git commit -m "feat: add attempt/annotation/wordbook/quota/checkin schema"
 **Files:**
 - Generated: `src/db/migrations/*.sql`
 
-- [ ] **Step 1: 确认 .env.local 中 DATABASE_URL 已设**
+- [x] **Step 1: 确认 .env.local 中 DATABASE_URL 已设**
 
 Run: `grep DATABASE_URL .env.local | head -1`
 Expected: 一行包含 `postgresql://...`，若无则复制 .env.example 并填实际值。
 
-- [ ] **Step 2: 生成迁移**
+- [x] **Step 2: 生成迁移**
 
 Run: `npm run db:generate`
 Expected: `src/db/migrations/0000_*.sql` 文件生成，包含 CREATE TABLE 语句。
 
-- [ ] **Step 3: 推送到 Neon**
+- [x] **Step 3: 推送到 Neon**
 
 Run: `npm run db:push`
 Expected: 控制台显示 `[✓] Changes applied`，期间可能问 "Do you want to push these changes?"，输入 `y` 确认。
 
-- [ ] **Step 4: 验证表已创建**
+- [x] **Step 4: 验证表已创建**
 
 Run: 进入 Neon 控制台或用 psql 连接，执行 `\dt`，应看到全部 13 张新表（users, sessions, verifications, memberships, orders, papers, questions, attempt_sessions, attempts, annotations, wordbook_entries, upload_quota_log, checkin_settings, checkins） + 既有的 dictionary_entries。
 
-- [ ] **Step 5: 提交迁移文件**
+- [x] **Step 5: 提交迁移文件**
 
 ```bash
 git add src/db/migrations
@@ -836,7 +836,7 @@ git commit -m "feat: generate and apply initial migration with 13 new tables"
 - Create: `src/lib/auth.ts`
 - Create: `src/lib/auth-client.ts`
 
-- [ ] **Step 1: 创建 src/lib/auth.ts**
+- [x] **Step 1: 创建 src/lib/auth.ts**
 
 ```typescript
 import { betterAuth } from 'better-auth'
@@ -870,7 +870,7 @@ export const auth = betterAuth({
 export type Session = typeof auth.$Infer.Session
 ```
 
-- [ ] **Step 2: 创建 src/lib/auth-client.ts**
+- [x] **Step 2: 创建 src/lib/auth-client.ts**
 
 ```typescript
 import { createAuthClient } from 'better-auth/react'
@@ -882,7 +882,7 @@ export const authClient = createAuthClient({
 export const { useSession, signOut } = authClient
 ```
 
-- [ ] **Step 3: 提交**
+- [x] **Step 3: 提交**
 
 ```bash
 git add src/lib/auth.ts src/lib/auth-client.ts
@@ -896,7 +896,7 @@ git commit -m "feat: configure better-auth with Drizzle adapter"
 **Files:**
 - Create: `src/app/api/auth/[...all]/route.ts`
 
-- [ ] **Step 1: 创建 catch-all 路由**
+- [x] **Step 1: 创建 catch-all 路由**
 
 ```typescript
 import { auth } from '@/lib/auth'
@@ -905,7 +905,7 @@ import { toNextJsHandler } from 'better-auth/next-js'
 export const { GET, POST } = toNextJsHandler(auth)
 ```
 
-- [ ] **Step 2: 启动 dev 验证 /api/auth/ok 返回有效响应**
+- [x] **Step 2: 启动 dev 验证 /api/auth/ok 返回有效响应**
 
 Run: `npm run dev`
 Run（另一终端）: `curl http://localhost:3000/api/auth/ok`
@@ -913,7 +913,7 @@ Expected: 返回 200 状态或 JSON（视 better-auth 版本，关键是不是 5
 
 按 Ctrl+C 停止 dev。
 
-- [ ] **Step 3: 提交**
+- [x] **Step 3: 提交**
 
 ```bash
 git add src/app/api/auth
@@ -927,7 +927,7 @@ git commit -m "feat: expose better-auth API routes"
 **Files:**
 - Create: `src/lib/sms.ts`
 
-- [ ] **Step 1: 创建 src/lib/sms.ts**
+- [x] **Step 1: 创建 src/lib/sms.ts**
 
 ```typescript
 import Dysmsapi, * as $Dysmsapi from '@alicloud/dysmsapi20170525'
@@ -967,7 +967,7 @@ export async function sendSmsCode(phone: string, code: string): Promise<void> {
 }
 ```
 
-- [ ] **Step 2: 提交**
+- [x] **Step 2: 提交**
 
 ```bash
 git add src/lib/sms.ts
@@ -981,7 +981,7 @@ git commit -m "feat: add Aliyun SMS client and code generator"
 **Files:**
 - Create: `src/app/api/sms/send/route.ts`
 
-- [ ] **Step 1: 创建路由**
+- [x] **Step 1: 创建路由**
 
 ```typescript
 import { NextRequest, NextResponse } from 'next/server'
@@ -1022,7 +1022,7 @@ export async function POST(req: NextRequest) {
 }
 ```
 
-- [ ] **Step 2: 提交**
+- [x] **Step 2: 提交**
 
 ```bash
 git add src/app/api/sms
@@ -1036,7 +1036,7 @@ git commit -m "feat: add /api/sms/send with 60s rate limit and 5min code TTL"
 **Files:**
 - Create: `src/app/api/sms/verify/route.ts`
 
-- [ ] **Step 1: 创建验证路由**
+- [x] **Step 1: 创建验证路由**
 
 ```typescript
 import { NextRequest, NextResponse } from 'next/server'
@@ -1102,7 +1102,7 @@ export async function POST(req: NextRequest) {
 }
 ```
 
-- [ ] **Step 2: 提交**
+- [x] **Step 2: 提交**
 
 ```bash
 git add src/app/api/sms/verify

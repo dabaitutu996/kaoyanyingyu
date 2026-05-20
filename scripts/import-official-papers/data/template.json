@@ -1,0 +1,24 @@
+{
+  "title": "2024 英语一 Text 1",
+  "year": 2024,
+  "examType": "english_1",
+  "section": "reading_text_1",
+  "isInteractive": true,
+  "parsedData": {
+    "passage": "在这里粘贴原文。"
+  },
+  "questions": [
+    {
+      "questionNumber": 21,
+      "questionType": "single_choice",
+      "stem": "题干",
+      "options": {
+        "A": "选项 A",
+        "B": "选项 B",
+        "C": "选项 C",
+        "D": "选项 D"
+      },
+      "correctAnswer": "A"
+    }
+  ]
+}

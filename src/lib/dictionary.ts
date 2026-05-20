@@ -1,4 +1,5 @@
 import { DICTIONARY } from "@/data/sample-data"
+import { normalizeDictionaryWord } from "@/lib/passage-words"
 
 export type DictionaryStatus = "idle" | "loading" | "success" | "fallback" | "error"
 
@@ -14,60 +15,54 @@ export interface DictionaryResult {
   word: string
   phonetic: string
   meanings: MeaningEntry[]
-  source: "api" | "local"
+  source: "api" | "local" | "ecdict"
   status: DictionaryStatus
 }
 
-interface FreeDictionaryDefinition {
-  definition?: string
-  example?: string
+export interface DictionaryApiEntry {
+  word: string
+  phonetic: string
+  translation: string
+  definition: string
+  pos: string
+  tag: string
+  exchange: string
+  source: string
 }
 
-interface FreeDictionaryMeaning {
-  partOfSpeech?: string
-  definitions?: FreeDictionaryDefinition[]
+interface BatchDictionaryResponse {
+  entries: Record<string, DictionaryApiEntry>
+  missing: string[]
 }
 
-interface FreeDictionaryEntry {
-  word?: string
-  phonetic?: string
-  phonetics?: Array<{ text?: string; audio?: string }>
-  meanings?: FreeDictionaryMeaning[]
+function firstLine(value: string): string {
+  return value.split("\n").map((line) => line.trim()).find(Boolean) || ""
 }
 
-const POS_MAP: Record<string, string> = {
-  noun: "N",
-  verbs: "V",
-  verb: "V",
-  adjective: "ADJ",
-  adverb: "ADV",
-  pronoun: "PRON",
-  preposition: "PREP",
-  conjunction: "CONJ",
-  interjection: "INTJ",
-  determiner: "DET",
-  article: "ART",
-  exclamation: "EXCL",
-  abbreviation: "ABBR",
+function posFromTranslation(translation: string): string {
+  const match = translation.match(/(^|\n)\s*([a-z]+)\./i)
+  return match?.[2]?.toUpperCase() || ""
 }
 
-function abbreviatePos(pos: string): string {
-  const lower = pos.toLowerCase()
-  return POS_MAP[lower] || pos.toUpperCase().slice(0, 4)
-}
+function entryToResult(entry: DictionaryApiEntry): DictionaryResult {
+  const posLabel = entry.pos.toUpperCase() || posFromTranslation(entry.translation)
+  const translation = firstLine(entry.translation)
+  const definition = firstLine(entry.definition)
 
-async function fetchChineseTranslation(word: string): Promise<string> {
-  try {
-    const res = await fetch(
-      `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|zh-CN`
-    )
-    if (!res.ok) return ""
-    const data = await res.json()
-    const text = data?.responseData?.translatedText
-    if (!text || text.toLowerCase() === word.toLowerCase()) return ""
-    return text
-  } catch {
-    return ""
+  return {
+    word: entry.word,
+    phonetic: entry.phonetic,
+    meanings: [
+      {
+        pos: entry.pos,
+        posLabel,
+        definition,
+        translation,
+        usage: definition.length > 80 ? definition.slice(0, 80) + "..." : definition,
+      },
+    ],
+    source: "ecdict",
+    status: "success",
   }
 }
 
@@ -91,91 +86,58 @@ function localFallback(word: string): DictionaryResult | null {
   }
 }
 
-export async function lookupDictionaryWord(word: string): Promise<DictionaryResult> {
-  const normalized = word.toLowerCase().replace(/[^a-z'-]/g, "")
-  if (!normalized) {
-    return {
-      word,
-      phonetic: "",
-      meanings: [],
-      source: "local",
-      status: "error",
-    }
+function emptyResult(word: string): DictionaryResult {
+  return {
+    word,
+    phonetic: "",
+    meanings: [],
+    source: "local",
+    status: "error",
+  }
+}
+
+export async function fetchDictionaryBatch(words: string[]): Promise<Record<string, DictionaryResult>> {
+  const uniqueWords = Array.from(
+    new Set(words.map(normalizeDictionaryWord).filter((word) => word.length > 0))
+  )
+
+  if (uniqueWords.length === 0) return {}
+
+  const response = await fetch("/api/dictionary/batch", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ words: uniqueWords }),
+  })
+
+  if (!response.ok) {
+    throw new Error(`Dictionary batch lookup failed: ${response.status}`)
   }
 
+  const payload = (await response.json()) as BatchDictionaryResponse
+  const results: Record<string, DictionaryResult> = {}
+
+  for (const [word, entry] of Object.entries(payload.entries || {})) {
+    results[word] = entryToResult(entry)
+  }
+
+  return results
+}
+
+export async function lookupDictionaryWord(word: string): Promise<DictionaryResult> {
+  const normalized = normalizeDictionaryWord(word)
+  if (!normalized) return emptyResult(word)
+
   try {
-    const response = await fetch(
-      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(normalized)}`
-    )
+    const batch = await fetchDictionaryBatch([normalized])
+    const result = batch[normalized]
+    if (result) return result
 
-    if (!response.ok) {
-      const fallback = localFallback(normalized)
-      if (fallback) return fallback
-      throw new Error(`Dictionary lookup failed: ${response.status}`)
-    }
-
-    const payload = (await response.json()) as FreeDictionaryEntry[]
-    const first = payload[0]
-    const phonetic =
-      first?.phonetic || first?.phonetics?.find((p) => p.text)?.text || ""
-
-    if (!first?.meanings?.length) {
-      const fallback = localFallback(normalized)
-      if (fallback) return fallback
-      throw new Error("No meanings found")
-    }
-
-    const meanings: MeaningEntry[] = []
-    for (const m of first.meanings) {
-      if (!m.definitions?.length) continue
-      const def = m.definitions[0]
-      if (!def.definition) continue
-
-      const pos = m.partOfSpeech || ""
-      const posLabel = abbreviatePos(pos)
-      const usage = def.definition.length > 80
-        ? def.definition.slice(0, 80) + "..."
-        : def.definition
-
-      meanings.push({
-        pos,
-        posLabel,
-        definition: def.definition,
-        translation: "",
-        usage,
-      })
-    }
-
-    if (meanings.length === 0) {
-      const fallback = localFallback(normalized)
-      if (fallback) return fallback
-      throw new Error("No valid definitions")
-    }
-
-    const translation = await fetchChineseTranslation(normalized)
-    if (translation) {
-      const parts = translation.split(/[，,;；]/).map((s) => s.trim()).filter(Boolean)
-      for (let i = 0; i < meanings.length; i++) {
-        meanings[i].translation = parts[i] || parts[0] || ""
-      }
-    }
-
-    return {
-      word: first.word || normalized,
-      phonetic,
-      meanings,
-      source: "api",
-      status: "success",
-    }
+    const fallback = localFallback(normalized)
+    if (fallback) return fallback
+    return emptyResult(normalized)
   } catch {
     const fallback = localFallback(normalized)
     if (fallback) return fallback
-    return {
-      word: normalized,
-      phonetic: "",
-      meanings: [],
-      source: "local",
-      status: "error",
-    }
+    return emptyResult(normalized)
   }
 }
