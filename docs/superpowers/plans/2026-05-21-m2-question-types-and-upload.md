@@ -4,9 +4,9 @@
 
 **Goal:** 让 reader 真正读 `papers`/`questions` 表数据并支持完整题型（阅读 ABCD、完形填空、新题型、翻译/写作只读），实现用户上传 PDF/Word/图片并自动解析为可答题试卷，录入近 10 年真题种子数据。
 
-**Architecture:** 阅读器从 SAMPLE_DATA 切换到 server-side 取 `papers`+`questions`，按 `question_type` 走不同渲染分支。上传走 multipart → 阿里云 OSS 存储 → 异步 worker（Next.js 进程内任务队列）解析。解析器优先正则，对扫描件用百度 OCR。
+**Architecture:** 阅读器从 SAMPLE_DATA 切换到 server-side 取 `papers`+`questions`，按 `question_type` 走不同渲染分支。上传走 multipart → Cloudflare R2 存储（S3 兼容 API） → 异步 worker（Next.js 进程内任务队列）解析。解析器优先正则，对扫描件用百度 OCR。
 
-**Tech Stack:** Next.js 15 Route Handlers, mammoth (Word), pdf-parse (PDF 文本层), pdf2pic/sharp (PDF→图片), 百度 OCR (扫描件), 阿里云 OSS SDK, 正则解析器（自研）
+**Tech Stack:** Next.js 15 Route Handlers, mammoth (Word), pdf-parse (PDF 文本层), pdf2pic/sharp (PDF→图片), 百度 OCR (扫描件), Cloudflare R2 + AWS S3 SDK, 正则解析器（自研）
 
 **前置**：M1 已合并，13 张数据库表已建好，dev 流程正常。
 
@@ -45,7 +45,7 @@ exam-reader-prototype/
 │   │       └── ParseEditor.tsx                  (新，左原文/右结构预览)
 │   │
 │   ├── lib/
-│   │   ├── oss.ts                               (新，阿里云 OSS 封装)
+│   │   ├── r2.ts                                (新，Cloudflare R2 客户端，S3 兼容)
 │   │   ├── ocr.ts                               (新，百度 OCR 封装)
 │   │   ├── parser/
 │   │   │   ├── index.ts                         (新，解析入口)
@@ -969,59 +969,79 @@ git commit --allow-empty -m "chore: verify multi-question-type reader e2e"
 
 ---
 
-## Phase 2: 文件上传与 OSS 接入
+## Phase 2: 文件上传与 R2 接入
 
-### Task 14: 阿里云 OSS 客户端封装
+### Task 14: Cloudflare R2 客户端封装（S3 兼容 API）
 
 **Files:**
-- Create: `src/lib/oss.ts`
-- Modify: `package.json`（加 `ali-oss`）
+- Create: `src/lib/r2.ts`
+- Modify: `package.json`（加 `@aws-sdk/client-s3` 与 `@aws-sdk/s3-request-presigner`）
 
-- [ ] **Step 1: 安装 ali-oss**
+- [ ] **Step 1: 安装 AWS S3 SDK（R2 用 S3 兼容 API，所以用 AWS SDK 调）**
 
 ```bash
-npm install ali-oss
-npm install -D @types/ali-oss
+npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
 ```
 
-- [ ] **Step 2: 创建 oss.ts**
+- [ ] **Step 2: 创建 r2.ts**
 
 ```typescript
-import OSS from 'ali-oss'
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
+} from '@aws-sdk/client-s3'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
-let client: OSS | null = null
+let client: S3Client | null = null
 
-function getClient(): OSS {
+function getClient(): S3Client {
   if (client) return client
-  const { ALIYUN_OSS_REGION, ALIYUN_OSS_BUCKET, ALIYUN_OSS_ACCESS_KEY_ID, ALIYUN_OSS_ACCESS_KEY_SECRET } = process.env
-  if (!ALIYUN_OSS_REGION || !ALIYUN_OSS_BUCKET || !ALIYUN_OSS_ACCESS_KEY_ID || !ALIYUN_OSS_ACCESS_KEY_SECRET) {
-    throw new Error('OSS credentials missing')
+  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } = process.env
+  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY) {
+    throw new Error('R2 credentials missing')
   }
-  client = new OSS({
-    region: ALIYUN_OSS_REGION,
-    bucket: ALIYUN_OSS_BUCKET,
-    accessKeyId: ALIYUN_OSS_ACCESS_KEY_ID,
-    accessKeySecret: ALIYUN_OSS_ACCESS_KEY_SECRET,
-    secure: true,
+  client = new S3Client({
+    region: 'auto',
+    endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    credentials: {
+      accessKeyId: R2_ACCESS_KEY_ID,
+      secretAccessKey: R2_SECRET_ACCESS_KEY,
+    },
   })
   return client
 }
 
+function getBucket(): string {
+  const b = process.env.R2_BUCKET
+  if (!b) throw new Error('R2_BUCKET missing')
+  return b
+}
+
 export async function uploadBuffer(key: string, buf: Buffer, contentType: string): Promise<string> {
   const c = getClient()
-  await c.put(key, buf, { headers: { 'Content-Type': contentType } })
+  await c.send(new PutObjectCommand({
+    Bucket: getBucket(),
+    Key: key,
+    Body: buf,
+    ContentType: contentType,
+  }))
   // 返回签名 URL（24h 有效）
-  return c.signatureUrl(key, { expires: 24 * 60 * 60 })
+  return getSignedUrl(c, new GetObjectCommand({ Bucket: getBucket(), Key: key }), { expiresIn: 24 * 60 * 60 })
 }
 
 export async function downloadToBuffer(key: string): Promise<Buffer> {
   const c = getClient()
-  const r = await c.get(key)
-  return r.content as Buffer
+  const resp = await c.send(new GetObjectCommand({ Bucket: getBucket(), Key: key }))
+  const stream = resp.Body as NodeJS.ReadableStream
+  const chunks: Buffer[] = []
+  for await (const chunk of stream) chunks.push(chunk as Buffer)
+  return Buffer.concat(chunks)
 }
 
 export async function deleteObject(key: string): Promise<void> {
-  await getClient().delete(key)
+  await getClient().send(new DeleteObjectCommand({ Bucket: getBucket(), Key: key }))
 }
 
 export function objectKey(userId: string, ext: string): string {
@@ -1036,18 +1056,18 @@ export function objectKey(userId: string, ext: string): string {
 追加：
 
 ```text
-# 阿里云 OSS
-ALIYUN_OSS_REGION="oss-cn-beijing"
-ALIYUN_OSS_BUCKET="<bucket name>"
-ALIYUN_OSS_ACCESS_KEY_ID="<ak>"
-ALIYUN_OSS_ACCESS_KEY_SECRET="<sk>"
+# Cloudflare R2 (S3 compatible)
+R2_ACCOUNT_ID="<cloudflare account id>"
+R2_ACCESS_KEY_ID="<r2 access key id>"
+R2_SECRET_ACCESS_KEY="<r2 secret access key>"
+R2_BUCKET="<bucket name>"
 ```
 
 - [ ] **Step 4: 提交**
 
 ```bash
 git add -A
-git commit -m "feat: add Aliyun OSS client wrapper"
+git commit -m "feat: add Cloudflare R2 client wrapper (S3 compatible)"
 ```
 
 ---
@@ -1109,7 +1129,7 @@ import { db } from '@/db/client'
 import { papers } from '@/db/schema'
 import { getSessionUser } from '@/lib/session'
 import { getUploadQuota, recordUpload } from '@/lib/quota'
-import { uploadBuffer, objectKey } from '@/lib/oss'
+import { uploadBuffer, objectKey } from '@/lib/r2'
 import { enqueueParse } from '@/lib/job-queue'
 
 const MAX_SIZE = 30 * 1024 * 1024  // 30MB
@@ -1145,7 +1165,7 @@ export async function POST(req: NextRequest) {
     ownerUserId: user.id,
     source: 'user_upload',
     title: file.name.replace(/\.[^.]+$/, ''),
-    originalFileUrl: key,           // 存 OSS key，签名 URL 临时
+    originalFileUrl: key,           // 存 R2 key，签名 URL 临时
     parseStatus: 'pending',
     isInteractive: true,
   }).returning())[0]
@@ -1161,7 +1181,7 @@ export async function POST(req: NextRequest) {
 
 ```bash
 git add -A
-git commit -m "feat: POST /api/upload accepts file, stores in OSS, enqueues parse"
+git commit -m "feat: POST /api/upload accepts file, stores in R2, enqueues parse"
 ```
 
 ---
@@ -1237,7 +1257,7 @@ npm install -D @types/pdf-parse
 ```typescript
 import mammoth from 'mammoth'
 import pdfParse from 'pdf-parse'
-import { downloadToBuffer } from '@/lib/oss'
+import { downloadToBuffer } from '@/lib/r2'
 import { ocrImage } from '@/lib/ocr'
 
 export interface ExtractResult {
@@ -2278,7 +2298,7 @@ git branch -d m2-question-types
 - [ ] 阅读 / 完形 / 新题型 / 翻译 / 写作 5 类 section 都能正确渲染
 - [ ] 交卷写入 attempt_sessions + attempts，并自动更新当日 checkin
 - [ ] 用户能上传 docx/pdf/扫描件，配额校验生效（5/月）
-- [ ] OSS 文件存储正常，签名 URL 可下载原件
+- [ ] R2 文件存储正常，签名 URL 可下载原件
 - [ ] 解析失败标记 failed 不堵后续上传
 - [ ] ParseEditor 能改原文/题目/答案并保存
 - [ ] 个人试卷库 /library 列出我的上传

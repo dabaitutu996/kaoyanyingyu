@@ -464,7 +464,7 @@ V1 在已有"阅读器原型"基础上扩展为支持多题型的"试卷工作�
        │                │                    │
        ▼                ▼                    ▼
 ┌────────────┐  ┌─────────────────┐  ┌──────────────┐
-│ Neon       │  │ 阿里云 OSS      │  │ 第三方服务   │
+│ Neon       │  │ Cloudflare R2   │  │ 第三方服务   │
 │ Postgres   │  │ - 用户上传原件  │  │ - 阿里云 SMS │
 │ - 词典 77w │  │ - 解析后 JSON   │  │ - 微信开放平台│
 │ - 用户数据 │  │ - 用户头像      │  │ - 百度 OCR   │
@@ -517,7 +517,7 @@ lib/
   parser/    正则解析器
   ai/        DeepSeek 调用封装
   ocr/       百度 OCR 封装
-  storage/   阿里云 OSS 封装
+  storage/   Cloudflare R2 封装（S3 兼容 API）
   auth/      better-auth 配置
   payment/   微信支付封装
 ```
@@ -530,8 +530,8 @@ lib/
 |------|------|------|
 | Auth Service | 短信验证码、微信扫码、会话管理 | better-auth, Aliyun SMS |
 | Dictionary Service | 批量查词、单词兜底 | Neon |
-| Paper Service | 试卷 CRUD、官方真题、个人试卷库 | Neon, OSS |
-| Upload Service | 接收文件、存 OSS、触发解析 | OSS |
+| Paper Service | 试卷 CRUD、官方真题、个人试卷库 | Neon, R2 |
+| Upload Service | 接收文件、存 R2、触发解析 | R2 |
 | Parse Service | 规则解析、OCR、AI 洗稿 | 百度 OCR, DeepSeek |
 | Wordbook Service | 生词本读写、同步 | Neon |
 | Attempt Service | 答题记录、错题本、统计 | Neon |
@@ -717,7 +717,7 @@ checkins (
 | 服务 | 用途 | 计费 |
 |------|------|------|
 | Neon Postgres | 数据库 | 免费版起步，按 compute 用量计费 |
-| 阿里云 OSS | 文件存储 | 存储 0.12 元/GB·月，流量 0.5 元/GB |
+| Cloudflare R2 | 文件存储 | 存储 $0.015/GB·月，**下载流量免费**，前 10GB 免费 |
 | 阿里云 SMS | 短信验证码 | 0.045 元/条 |
 | 百度 OCR 通用版 | 扫描件识别 | 每月 1000 次免费，超出 0.015 元/次 |
 | DeepSeek API | AI 洗稿 | 输入 ¥1/百万 token，输出 ¥2/百万 token |
@@ -733,7 +733,7 @@ checkins (
 ```text
 前端 → POST /api/upload (multipart)
   → 校验：登录态、文件大小、格式、月配额
-  → 上传到 OSS (路径: papers/{userId}/{uuid}.{ext})
+  → 上传到 R2 (路径: papers/{userId}/{uuid}.{ext})
   → 插入 papers 记录 (status=pending)
   → 写 upload_quota_log
   → 返回 paperId
@@ -743,7 +743,7 @@ checkins (
 
 ```text
 后台 worker 取 pending 任务
-  → 下载 OSS 文件到临时目录
+  → 下载 R2 文件到临时目录
   → 判断类型:
       - .docx → mammoth 提取
       - PDF + 有文本层 → pdf-parse
@@ -820,7 +820,7 @@ checkins (
 - 所有 API 走 HTTPS
 - 短信验证码 60 秒频控、单手机号每日 10 次
 - 文件上传校验 MIME + 扩展名 + 大小
-- OSS 文件路径用户隔离，禁止越权访问
+- R2 文件路径用户隔离，预签名 URL 短时效，禁止越权访问
 - SQL 全部用 Drizzle ORM，无字符串拼接
 - XSS 防护：用户输入（笔记、昵称）escape
 - 上传内容仅个人可见（V1 不做公开分享）
@@ -892,7 +892,7 @@ checkins (
   - 翻译/写作只读展示页
   - 多题型 attempts 改造（selected_answer JSONB）
 - **官方真题导入**：近 10 年（2015-2024）英语一+英语二全部题型种子数据
-- 上传 API + OSS 接入
+- 上传 API + R2 接入
 - 正则解析器（Word / 有文本层 PDF）
 - 百度 OCR 接入
 - 解析编辑器（手动调整）

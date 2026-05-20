@@ -1163,7 +1163,7 @@ ssh root@SERVER_IP bash /root/setup-server.sh
 cd /var/www/exam-reader
 git clone https://github.com/YOUR/REPO.git .
 cp .env.example .env.local
-# 编辑 .env.local 填入生产环境值（数据库、SMS、OSS、微信、Sentry...）
+# 编辑 .env.local 填入生产环境值（数据库、SMS、R2、微信、Sentry...）
 npm install
 npm run build
 \`\`\`
