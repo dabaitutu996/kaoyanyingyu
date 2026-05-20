@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>考研英语真题阅读器 - Exam Paper Reader</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Top Toolbar -->
+<header class="toolbar">
+  <div class="toolbar-left">
+    <h1 class="app-title">考研英语真题阅读器</h1>
+    <span class="app-subtitle">Postgraduate English Exam Reader</span>
+  </div>
+  <div class="toolbar-center">
+    <div class="mode-switch">
+      <button class="mode-btn active" data-mode="practice">练习模式</button>
+      <button class="mode-btn" data-mode="exam">考试模式</button>
+    </div>
+  </div>
+  <div class="toolbar-right">
+    <div class="timer-display" id="timerDisplay">
+      <span class="timer-icon">&#9202;</span>
+      <span class="timer-value" id="timerValue">00:00:00</span>
+    </div>
+    <div class="timer-controls">
+      <button class="timer-btn" id="timerStart" title="开始">&#9654;</button>
+      <button class="timer-btn" id="timerPause" title="暂停" disabled>&#10074;&#10074;</button>
+      <button class="timer-btn" id="timerReset" title="重置">&#8635;</button>
+    </div>
+    <div class="highlight-tools">
+      <button class="hl-btn" id="hlYellow" title="黄色高亮">&#128992;</button>
+      <button class="hl-btn" id="hlGreen" title="绿色高亮">&#128994;</button>
+      <button class="hl-btn" id="hlPink" title="粉色高亮">&#128993;</button>
+      <button class="hl-btn" id="hlClear" title="清除高亮">&#128465;</button>
+    </div>
+  </div>
+</header>
+
+<!-- Main Layout -->
+<div class="main-layout">
+
+  <!-- Left: Passage Navigation -->
+  <aside class="passage-nav" id="passageNav">
+    <div class="nav-section-title">试卷导航</div>
+    <ul class="nav-list" id="navList">
+      <!-- Populated by JS -->
+    </ul>
+  </aside>
+
+  <!-- Center: A4 Paper Area -->
+  <main class="paper-area" id="paperArea">
+    <div class="a4-page" id="a4Page">
+      <!-- Page Header -->
+      <div class="page-header">
+        <div class="exam-title">2025年全国硕士研究生入学统一考试</div>
+        <div class="exam-subtitle">英语（一）试题 · 阅读理解部分</div>
+        <div class="exam-info">
+          <span>Section II</span>
+          <span>Part A</span>
+          <span>Directions: Read the following four texts. Answer the questions below each text by choosing A, B, C, or D.</span>
+        </div>
+      </div>
+
+      <!-- Passage Content (populated by JS) -->
+      <div class="passage-container" id="passageContainer">
+        <!-- JS fills this -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Right: Answer Card + Sentence Panel -->
+  <aside class="right-panel">
+    <!-- Answer Card -->
+    <div class="answer-card" id="answerCard">
+      <div class="card-header">
+        <span>答题卡</span>
+        <span class="completion-badge" id="completionBadge">0 / 0</span>
+      </div>
+      <div class="card-body" id="cardBody">
+        <!-- Populated by JS -->
+      </div>
+      <div class="card-footer">
+        <button class="submit-btn" id="submitBtn">交卷 / Submit</button>
+      </div>
+    </div>
+
+    <!-- Sentence Breakdown Panel -->
+    <div class="sentence-panel" id="sentencePanel">
+      <div class="panel-header">
+        <span>长难句解析</span>
+        <button class="panel-close" id="panelClose">&times;</button>
+      </div>
+      <div class="panel-body" id="panelBody">
+        <div class="panel-placeholder">点击文中高亮的长难句查看解析</div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Dictionary Popover -->
+<div class="dict-popover" id="dictPopover">
+  <div class="dict-word" id="dictWord"></div>
+  <div class="dict-phonetic" id="dictPhonetic"></div>
+  <div class="dict-meaning" id="dictMeaning"></div>
+  <div class="dict-example" id="dictExample"></div>
+</div>
+
+<!-- Results Modal -->
+<div class="modal-overlay" id="resultsModal">
+  <div class="modal-content">
+    <div class="modal-header">考试结果</div>
+    <div class="modal-body" id="resultsBody"></div>
+    <div class="modal-footer">
+      <button class="modal-btn" id="resultsClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
