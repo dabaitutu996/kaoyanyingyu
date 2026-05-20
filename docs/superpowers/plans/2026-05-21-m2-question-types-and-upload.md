@@ -971,6 +971,103 @@ git commit --allow-empty -m "chore: verify multi-question-type reader e2e"
 
 ## Phase 2: 文件上传与 R2 接入
 
+### Task 13.5: Codex 自动创建 R2 bucket
+
+**前置条件**（人工准备）：
+
+1. Cloudflare Dashboard → My Profile → API Tokens → Create Token → Custom Token
+   - 权限：**Account → Workers R2 Storage → Edit**
+   - 拿到 token 写入 `.env.local` 的 `CLOUDFLARE_API_TOKEN`
+2. Cloudflare Dashboard 右侧栏复制 **Account ID** 写入 `.env.local` 的 `CLOUDFLARE_ACCOUNT_ID`
+3. Cloudflare Dashboard → R2 → Manage API Tokens → Create API Token
+   - 权限：**Object Read & Write**
+   - 创建后把 **Access Key ID** 和 **Secret Access Key** 写入 `.env.local` 的 `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`
+   - （这一步只能 Dashboard 手动做，Cloudflare API 不开放永久凭证创建）
+
+**Files:**
+- Create: `scripts/setup-r2-bucket.mjs`
+
+- [ ] **Step 1: 创建 R2 bucket 初始化脚本**
+
+```javascript
+// scripts/setup-r2-bucket.mjs
+import 'dotenv/config'
+
+const BUCKET_NAME = process.env.R2_BUCKET || 'exam-reader-uploads'
+const accountId = process.env.CLOUDFLARE_ACCOUNT_ID
+const apiToken = process.env.CLOUDFLARE_API_TOKEN
+
+if (!accountId || !apiToken) {
+  console.error('Missing CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN')
+  process.exit(1)
+}
+
+async function main() {
+  // 1. 列出已有 buckets，看是否已存在
+  const listResp = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets`,
+    { headers: { Authorization: `Bearer ${apiToken}` } },
+  )
+  const listData = await listResp.json()
+  if (!listData.success) {
+    console.error('List buckets failed:', listData.errors)
+    process.exit(1)
+  }
+  const exists = (listData.result?.buckets || []).some((b) => b.name === BUCKET_NAME)
+  if (exists) {
+    console.log(`✓ Bucket "${BUCKET_NAME}" already exists, skip create`)
+    return
+  }
+
+  // 2. 创建 bucket（location enam = North America 东部；中国用户也能用，因为 R2 全球加速）
+  const createResp = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets`,
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        Authorization: `Bearer ${apiToken}`,
+      },
+      body: JSON.stringify({ name: BUCKET_NAME, locationHint: 'apac' }),
+    },
+  )
+  const createData = await createResp.json()
+  if (!createData.success) {
+    console.error('Create bucket failed:', createData.errors)
+    process.exit(1)
+  }
+  console.log(`✓ Created R2 bucket: ${BUCKET_NAME}`)
+}
+
+main().catch((e) => { console.error(e); process.exit(1) })
+```
+
+- [ ] **Step 2: 在 package.json 加 script**
+
+打开 `package.json`，在 `"scripts"` 加：
+
+```json
+"r2:setup": "node scripts/setup-r2-bucket.mjs"
+```
+
+- [ ] **Step 3: 运行**
+
+Run: `npm run r2:setup`
+Expected: 控制台 `✓ Created R2 bucket: exam-reader-uploads`（或 `already exists, skip create`）
+
+- [ ] **Step 4: 验证**
+
+打开 Cloudflare Dashboard → R2，应看到 `exam-reader-uploads` bucket 出现在列表。
+
+- [ ] **Step 5: 提交**
+
+```bash
+git add scripts/setup-r2-bucket.mjs package.json
+git commit -m "feat: add scripts/setup-r2-bucket.mjs for automated R2 provisioning"
+```
+
+---
+
 ### Task 14: Cloudflare R2 客户端封装（S3 兼容 API）
 
 **Files:**
@@ -1056,11 +1153,15 @@ export function objectKey(userId: string, ext: string): string {
 追加：
 
 ```text
-# Cloudflare R2 (S3 compatible)
+# Cloudflare R2 (S3 compatible) - 应用运行时使用
 R2_ACCOUNT_ID="<cloudflare account id>"
-R2_ACCESS_KEY_ID="<r2 access key id>"
-R2_SECRET_ACCESS_KEY="<r2 secret access key>"
-R2_BUCKET="<bucket name>"
+R2_ACCESS_KEY_ID="<r2 access key id, from Dashboard → R2 → Manage API Tokens>"
+R2_SECRET_ACCESS_KEY="<r2 secret access key, from same page>"
+R2_BUCKET="exam-reader-uploads"
+
+# Cloudflare API - 仅用于 scripts/setup-r2-bucket.mjs 自动建 bucket
+CLOUDFLARE_ACCOUNT_ID="<cloudflare account id>"
+CLOUDFLARE_API_TOKEN="<api token with Workers R2 Storage Write permission>"
 ```
 
 - [ ] **Step 4: 提交**
