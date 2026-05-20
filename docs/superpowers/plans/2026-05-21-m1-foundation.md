@@ -1434,7 +1434,11 @@ git commit -m "feat: add onboarding flow to pick english_1 or english_2"
 
 ---
 
-## Phase 4: 微信 PC 扫码登录
+## Phase 4: 微信 PC 扫码登录（V1 跳过，留待后续里程碑）
+
+> **状态：V1 不做。** 用户决定 V1 先用手机号 + 短信单一登录方式上线，微信扫码留到 M3 之后再补。
+> Codex 执行时直接跳过 Task 24、25、26，进入 Task 27。
+> 这里保留任务定义供后续启用时参考。
 
 ### Task 24: 微信 OAuth 工具与二维码生成
 
