@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
 
 const PHONE_RE = /^1[3-9]\d{9}$/
 
@@ -106,69 +105,91 @@ export function PhoneLoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-border bg-paper p-6 shadow-sm">
-      <div className="space-y-1">
-        <h2 className="font-sans text-lg font-semibold text-ink">手机号登录</h2>
-        <p className="text-sm text-ink-muted">短信验证码登录，未配置短信凭证时会走开发 stub。</p>
-      </div>
+    <form onSubmit={submit} className="double-shell w-full max-w-[34rem]">
+      <div className="double-core flex flex-col gap-6 p-6 md:p-8">
+        <div className="space-y-4">
+          <div className="eyebrow">Phone Login</div>
+          <div>
+            <h2 className="text-[2.2rem] leading-none font-semibold text-ink">手机号登录</h2>
+            <p className="mt-3 max-w-md text-sm leading-6 text-ink-light">
+              验证码登录，配置了短信就走正式流程；没配短信时，开发态仍保留快捷入口。
+            </p>
+          </div>
+        </div>
 
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm text-ink-light">手机号</span>
-        <input
-          type="tel"
-          inputMode="numeric"
-          placeholder="13800000000"
-          value={phone}
-          onChange={(event) => setPhone(event.target.value.trim())}
-          className="h-11 rounded-xl border border-border bg-paper px-3 text-sm outline-none transition focus:border-accent"
-          required
-        />
-      </label>
-
-      <div className="flex items-end gap-2">
-        <label className="flex flex-1 flex-col gap-1.5">
-          <span className="text-sm text-ink-light">验证码</span>
+        <label className="flex flex-col gap-2">
+          <span className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">Phone Number</span>
           <input
-            type="text"
+            type="tel"
             inputMode="numeric"
-            placeholder="6 位验证码"
-            value={code}
-            onChange={(event) => setCode(event.target.value.trim())}
-            className="h-11 rounded-xl border border-border bg-paper px-3 text-sm outline-none transition focus:border-accent"
+            placeholder="13800000000"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value.trim())}
+            className="premium-input"
             required
           />
         </label>
-        <Button
-          type="button"
-          variant="secondary"
-          className="h-11 rounded-xl px-3"
-          disabled={!PHONE_RE.test(phone) || cooldown > 0}
-          onClick={sendCode}
-        >
-          {cooldown > 0 ? `${cooldown}s` : '获取验证码'}
-        </Button>
-      </div>
 
-      {error ? <p className="text-sm text-wrong">{error}</p> : null}
+        <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
+          <label className="flex flex-col gap-2">
+            <span className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">Verification Code</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="6 位验证码"
+              value={code}
+              onChange={(event) => setCode(event.target.value.trim())}
+              className="premium-input"
+              required
+            />
+          </label>
 
-      <Button type="submit" className="h-11 rounded-xl" disabled={pending}>
-        {pending ? '登录中...' : '登录 / 注册'}
-      </Button>
-
-      {process.env.NODE_ENV !== 'production' ? (
-        <div className="rounded-xl border border-accent/10 bg-accent-bg/50 p-3">
-          <p className="text-xs text-ink-light">开发模式快捷入口，不走短信。</p>
-          <Button
+          <button
             type="button"
-            variant="secondary"
-            className="mt-2 h-10 w-full rounded-xl"
-            disabled={devPending}
-            onClick={() => void devQuickLogin()}
+            className="premium-button-secondary min-h-[56px] justify-between px-4 md:min-w-[180px]"
+            disabled={!PHONE_RE.test(phone) || cooldown > 0}
+            onClick={sendCode}
           >
-            {devPending ? '进入中...' : '开发态直接进入'}
-          </Button>
+            <span>{cooldown > 0 ? `${cooldown}s` : '获取验证码'}</span>
+            <span className="icon-island" aria-hidden="true">
+              ↗
+            </span>
+          </button>
         </div>
-      ) : null}
+
+        {error ? (
+          <div className="rounded-[1.25rem] border border-[rgba(163,83,52,0.14)] bg-[rgba(163,83,52,0.08)] px-4 py-3 text-sm text-accent">
+            {error}
+          </div>
+        ) : null}
+
+        <button type="submit" className="premium-button group w-full justify-between" disabled={pending}>
+          <span>{pending ? '登录中...' : '登录 / 注册'}</span>
+          <span className="icon-island" aria-hidden="true">
+            ↗
+          </span>
+        </button>
+
+        {process.env.NODE_ENV !== 'production' ? (
+          <div className="double-shell p-[6px]">
+            <div className="double-core p-4">
+              <div className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">Developer Shortcut</div>
+              <p className="mt-2 text-sm leading-6 text-ink-light">本地调试时不走短信，直接创建或进入当前用户。</p>
+              <button
+                type="button"
+                className="premium-button-secondary mt-4 w-full justify-between"
+                disabled={devPending}
+                onClick={() => void devQuickLogin()}
+              >
+                <span>{devPending ? '进入中...' : '开发态直接进入'}</span>
+                <span className="icon-island" aria-hidden="true">
+                  ↗
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
     </form>
   )
 }
