@@ -1,7 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
 import { sectionLabel, type Section } from '@/lib/exam-set'
+import { Card } from '@heroui/react'
 
 interface ContinueLastCardProps {
   last: {
@@ -20,34 +22,30 @@ export function ContinueLastCard({ last }: ContinueLastCardProps) {
   return (
     <Link
       href={`/reader/${last.year}/${examPath}/${last.section}`}
-      className="double-shell group block transition duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1"
+      className="group block transition-all duration-200"
     >
-      <div className="double-core flex h-full flex-col gap-6 p-6 md:p-7">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="eyebrow">Continue</div>
-            <div className="mt-4 text-[2rem] leading-none font-semibold text-ink">
-              {last.year} {examLabel}
-            </div>
-            <p className="mt-3 max-w-sm text-sm leading-6 text-ink-light">
-              回到你上次停下来的位置，直接续做这一节，不重新找入口。
-            </p>
+      <Card className="border border-neutral-200 bg-neutral-50 hover:bg-neutral-100/40 rounded-container p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        
+        <div className="flex items-center gap-4 select-none">
+          <div className="bg-accent-50 text-accent-700 px-3.5 py-2 rounded-card border border-accent-100 flex flex-col items-center">
+            <span className="font-mono text-lg font-bold leading-none">{last.year}</span>
+            <span className="text-[8px] font-semibold mt-0.5">{examLabel}</span>
           </div>
-          <span className="rounded-full bg-white/70 px-3 py-1 text-[11px] uppercase tracking-[0.2em] text-ink-muted">
-            Resume
-          </span>
+          <div>
+            <span className="text-[9px] font-mono font-bold tracking-wider text-accent-500 uppercase block">上次未完成</span>
+            <span className="text-sm font-bold text-neutral-800">{sectionLabel(last.section as Section)}</span>
+          </div>
         </div>
 
-        <div className="flex items-end justify-between gap-4">
-          <div className="text-lg text-ink">{sectionLabel(last.section as Section)}</div>
-          <span className="premium-button-secondary min-h-[46px] px-2 pl-4 text-xs">
-            继续进入
-            <span className="icon-island" aria-hidden="true">
-              ↗
-            </span>
-          </span>
+        <div className="flex items-center gap-3 w-full sm:w-auto self-stretch sm:self-auto justify-between sm:justify-end">
+          <span className="text-[10px] text-neutral-400 hidden sm:block">上次练习进度已记录</span>
+          <div className="h-9 px-3.5 bg-accent-500 text-neutral-50 rounded-btn text-xs font-semibold flex items-center gap-1 group-hover:bg-accent-700 transition-colors select-none">
+            <span>继续练习</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </div>
         </div>
-      </div>
+
+      </Card>
     </Link>
   )
 }

@@ -20,6 +20,7 @@ interface RouterQuestion {
   questionType: string
   stem: string
   options: Record<string, string> | null
+  correctAnswer?: unknown
 }
 
 interface QuestionTypeRouterProps {
@@ -27,6 +28,12 @@ interface QuestionTypeRouterProps {
   questions: RouterQuestion[]
   answers: Record<string, string>
   onAnswer: (questionId: string, letter: string) => void
+  mode: 'practice' | 'exam'
+  highlightMode: string | null
+  highlights: Record<string, string>
+  onHighlight: (key: string, cls: string) => void
+  zoom: number
+  onWordClick: (word: string, rect: DOMRect) => void
 }
 
 export function QuestionTypeRouter({
@@ -34,6 +41,12 @@ export function QuestionTypeRouter({
   questions,
   answers,
   onAnswer,
+  mode,
+  highlightMode,
+  highlights,
+  onHighlight,
+  zoom,
+  onWordClick,
 }: QuestionTypeRouterProps) {
   const passage = paper.parsedData?.passage || ''
 
@@ -44,6 +57,12 @@ export function QuestionTypeRouter({
         questions={questions}
         answers={answers}
         onAnswer={onAnswer}
+        mode={mode}
+        highlightMode={highlightMode}
+        highlights={highlights}
+        onHighlight={onHighlight}
+        zoom={zoom}
+        onWordClick={onWordClick}
       />
     )
   }

@@ -303,7 +303,7 @@ export function ReadingSurface({
               <h2 className="text-[0.95rem] font-bold mb-4 pb-2 border-b border-border/70 text-ink">
                 {passage.heading}
               </h2>
-              <div className="text-justify indent-[2em] mb-7 leading-[1.86] text-[0.94rem] text-ink">
+              <div className="text-justify indent-[2.5em] mb-8 leading-[1.95] text-[0.98rem] text-ink font-serif tracking-wide">
                 {passage.sentences.map((s, si) => (
                   <span key={si}>
                     <span
@@ -319,13 +319,13 @@ export function ReadingSurface({
                         : renderPlainSentence(s)}
                     </span>{" "}
                     {annotatedSentence === si && s.breakdown && (
-                      <div className="block my-3 mx-0 text-left border-l-2 border-accent/20 pl-3 py-1 bg-surface/45 rounded-r-xl">
-                        <div className="text-[0.82rem] leading-relaxed text-ink-light mb-2">
+                      <div className="block my-4 mx-0 text-left border-l-3 border-accent bg-accent-bg/30 pl-4 pr-3 py-3 rounded-r-xl transition-all shadow-2xs">
+                        <div className="text-[0.86rem] leading-relaxed text-ink font-medium mb-1.5">
                           {s.breakdown.translation}
                         </div>
                         <button
                           type="button"
-                          className="text-[0.72rem] text-accent hover:text-accent-hover font-sans font-medium"
+                          className="inline-flex items-center text-[0.72rem] text-accent hover:text-accent-hover hover:underline font-sans font-medium transition-all"
                           onClick={(e) => {
                             e.stopPropagation()
                             setShowDetail((d) => !d)
@@ -334,12 +334,12 @@ export function ReadingSurface({
                           {showDetail ? "收起解析 ▲" : "详细解析 ▼"}
                         </button>
                         {showDetail && (
-                          <div className="mt-3 p-4 bg-paper rounded-xl border border-border/80 space-y-3 shadow-xs">
+                          <div className="mt-3 p-3 bg-paper rounded-lg border border-border/60 space-y-2.5 shadow-2xs text-[0.82rem]">
                             <div>
-                              <div className="font-sans text-[0.68rem] uppercase tracking-[0.1em] text-ink-muted mb-1.5 font-medium">
+                              <div className="font-sans text-[0.68rem] uppercase tracking-[0.1em] text-ink-muted mb-1 font-medium">
                                 句子主干
                               </div>
-                              <div className="text-[0.82rem] leading-relaxed text-ink">
+                              <div className="text-[0.8rem] leading-relaxed text-ink font-sans font-medium bg-surface/50 px-2 py-1.5 rounded border border-border/40">
                                 {s.breakdown.trunk}
                               </div>
                             </div>
@@ -347,13 +347,13 @@ export function ReadingSurface({
                               <div className="font-sans text-[0.68rem] uppercase tracking-[0.1em] text-ink-muted mb-1.5 font-medium">
                                 从句 / 成分
                               </div>
-                              <div className="space-y-1">
+                              <div className="space-y-1.5">
                                 {s.breakdown.clauses.map((c, i) => (
-                                  <div key={i} className="text-[0.78rem] flex gap-2">
-                                    <span className="text-accent font-medium min-w-[56px] font-sans text-[0.68rem]">
+                                  <div key={i} className="text-[0.78rem] flex items-start gap-2 bg-surface/30 px-2 py-1 rounded border border-border/30">
+                                    <span className="text-accent font-semibold min-w-[56px] font-sans text-[0.68rem] bg-accent-bg px-1 py-0.5 rounded text-center">
                                       {c.tag}
                                     </span>
-                                    <span className="text-ink-light">{c.text}</span>
+                                    <span className="text-ink leading-relaxed font-sans">{c.text}</span>
                                   </div>
                                 ))}
                               </div>
@@ -366,9 +366,14 @@ export function ReadingSurface({
                                 {s.breakdown.vocab.map((v, i) => (
                                   <span
                                     key={i}
-                                    className="inline-flex items-center gap-1.5 text-[0.75rem] bg-paper px-2 py-0.5 rounded-lg border border-border"
+                                    className="inline-flex items-center gap-1.5 text-[0.74rem] bg-paper hover:bg-surface px-2.5 py-1 rounded-md border border-border/60 shadow-3xs cursor-pointer transition-colors"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      onWordClick(v.word.toLowerCase(), e.currentTarget.getBoundingClientRect())
+                                    }}
                                   >
-                                    <span className="font-semibold text-ink">{v.word}</span>
+                                    <span className="font-semibold text-ink font-sans">{v.word}</span>
+                                    <span className="w-1 h-1 bg-border rounded-full" />
                                     <span className="text-ink-muted">{v.meaning}</span>
                                   </span>
                                 ))}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@heroui/react'
 import { UpgradePrompt } from '@/components/membership/UpgradePrompt'
 
 export function DictPanelDeep() {
@@ -9,7 +9,7 @@ export function DictPanelDeep() {
 
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      <Button variant="secondary" onPress={() => setOpen(true)}>
         深度词义
       </Button>
       <UpgradePrompt open={open} onClose={() => setOpen(false)} />

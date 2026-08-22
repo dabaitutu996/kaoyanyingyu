@@ -1,5 +1,5 @@
 import type { Passage } from "@/data/sample-data"
-import { Button } from "@/components/ui/button"
+import { Button } from "@heroui/react"
 import { cn } from "@/lib/utils"
 
 interface AnswerCardProps {
@@ -38,13 +38,13 @@ export function AnswerCard({
               {p.questions.map((q) => {
                 const ans = answers[q.id]
                 return (
-                  <button
+                  <Button
                     key={q.id}
                     className={cn(
                       "w-9 h-9 border border-border rounded-lg flex flex-col items-center justify-center text-xs transition-all font-sans hover:border-accent/40 hover:bg-accent-bg/50",
                       ans && "bg-accent-bg border-accent/40"
                     )}
-                    onClick={() => onJumpToQuestion(q.id)}
+                    onPress={() => onJumpToQuestion(q.id)}
                     aria-label={`Question ${q.id}: ${ans || "unanswered"}`}
                   >
                     <span className="font-semibold text-[0.72rem] leading-none">{q.id}</span>
@@ -56,7 +56,7 @@ export function AnswerCard({
                     >
                       {ans || "\u2013"}
                     </span>
-                  </button>
+                  </Button>
                 )
               })}
             </div>
@@ -65,7 +65,7 @@ export function AnswerCard({
       </div>
 
       <div className="px-4 py-3 border-t border-border">
-        <Button className="w-full" onClick={onSubmit}>
+        <Button className="w-full" onPress={onSubmit} variant="primary">
           交卷 / Submit
         </Button>
       </div>

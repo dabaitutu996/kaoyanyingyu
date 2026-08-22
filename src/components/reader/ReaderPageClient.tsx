@@ -10,7 +10,7 @@ import { BottomAnswerBar } from '@/components/reader/BottomAnswerBar'
 import { CommandBar } from '@/components/reader/CommandBar'
 import { ReadingSurface } from '@/components/reader/ReadingSurface'
 import { ResultsDialog } from '@/components/reader/ResultsDialog'
-import { Popover, PopoverPhonetic, PopoverWord } from '@/components/ui/popover'
+import { Popover } from '@heroui/react'
 
 interface ReaderPageClientProps {
   initialPassageIndex: number
@@ -131,9 +131,6 @@ export function ReaderPageClient({ initialPassageIndex }: ReaderPageClientProps)
     return () => document.removeEventListener('mousedown', handlePointerDown)
   }, [dictResult])
 
-  const popoverX = dictRect ? Math.min(dictRect.left, window.innerWidth - 300) : 0
-  const popoverY = dictRect ? dictRect.bottom + 8 : 0
-
   return (
     <div className={mode === 'exam' ? 'exam-mode' : 'practice-mode'}>
       <CommandBar
@@ -172,43 +169,65 @@ export function ReaderPageClient({ initialPassageIndex }: ReaderPageClientProps)
         onSubmit={() => setShowResults(true)}
       />
 
-      <div data-popover>
-        <Popover visible={!!dictResult} x={popoverX} y={popoverY}>
-          {dictResult ? (
-            <>
-              <div className="mb-2 flex items-baseline gap-2">
-                <PopoverWord>{dictResult.word}</PopoverWord>
-                {dictResult.phonetic ? <PopoverPhonetic>{dictResult.phonetic}</PopoverPhonetic> : null}
-              </div>
+      <div
+        className="fixed pointer-events-none z-[250]"
+        style={{
+          left: dictRect ? dictRect.left : 0,
+          top: dictRect ? dictRect.top : 0,
+          width: dictRect ? dictRect.width : 0,
+          height: dictRect ? dictRect.height : 0,
+        }}
+      >
+        {dictResult && (
+          <Popover
+            isOpen={!!dictResult}
+            onOpenChange={(open) => {
+              if (!open) setDictResult(null)
+            }}
+          >
+            <Popover.Trigger>
+              <span className="absolute inset-0 block" />
+            </Popover.Trigger>
+            <Popover.Content placement="bottom" className="max-w-[280px] bg-paper border border-border shadow-lg px-3.5 py-2.5 rounded-xl pointer-events-auto z-[250]">
+              <Popover.Dialog className="outline-none">
+                <div className="mb-2 flex items-baseline gap-2">
+                  <div className="text-[0.88rem] font-bold text-ink font-sans mb-0.5">{dictResult.word}</div>
+                  {dictResult.phonetic ? (
+                    <div className="text-[0.72rem] text-ink-muted font-mono mb-1.5">{dictResult.phonetic}</div>
+                  ) : null}
+                </div>
 
-              {dictResult.status === 'loading' ? (
-                <div className="text-[0.78rem] text-ink-muted">查询中...</div>
-              ) : null}
+                {dictResult.status === 'loading' ? (
+                  <div className="text-[0.78rem] text-ink-muted">查询中...</div>
+                ) : null}
 
-              {dictResult.meanings.map((meaning, index) => (
-                <div key={index} className="mb-2 last:mb-0">
-                  <div className="flex items-baseline gap-2">
-                    <span className="min-w-[32px] font-sans text-[0.72rem] font-bold text-accent">
-                      {meaning.posLabel}
-                    </span>
-                    {meaning.translation ? (
-                      <span className="text-[0.82rem] font-bold text-ink">{meaning.translation}</span>
+                {dictResult.meanings.map((meaning, index) => (
+                  <div key={index} className="mb-2 last:mb-0">
+                    <div className="flex items-baseline gap-2">
+                      <span className="min-w-[32px] font-sans text-[0.72rem] font-bold text-accent">
+                        {meaning.posLabel}
+                      </span>
+                      {meaning.translation ? (
+                        <span className="text-[0.82rem] font-bold text-ink">{meaning.translation}</span>
+                      ) : null}
+                    </div>
+                    {meaning.usage ? (
+                      <div className="mt-0.5 pl-8 text-[0.72rem] text-ink-muted">{meaning.usage}</div>
                     ) : null}
                   </div>
-                  {meaning.usage ? <div className="mt-0.5 pl-8 text-[0.72rem] text-ink-muted">{meaning.usage}</div> : null}
-                </div>
-              ))}
+                ))}
 
-              {dictResult.status === 'success' && dictResult.meanings.length === 0 ? (
-                <div className="text-[0.78rem] text-ink-muted">未找到释义</div>
-              ) : null}
+                {dictResult.status === 'success' && dictResult.meanings.length === 0 ? (
+                  <div className="text-[0.78rem] text-ink-muted">未找到释义</div>
+                ) : null}
 
-              {dictResult.status === 'error' ? (
-                <div className="text-[0.78rem] text-ink-muted">查询失败，请重试</div>
-              ) : null}
-            </>
-          ) : null}
-        </Popover>
+                {dictResult.status === 'error' ? (
+                  <div className="text-[0.78rem] text-ink-muted">查询失败，请重试</div>
+                ) : null}
+              </Popover.Dialog>
+            </Popover.Content>
+          </Popover>
+        )}
       </div>
 
       <ResultsDialog open={showResults} onOpenChange={setShowResults} passages={SAMPLE_DATA} answers={answers} />

@@ -1,6 +1,6 @@
 import type { Question } from "@/data/sample-data"
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { Button } from "@heroui/react"
 
 interface BottomAnswerBarProps {
   questions: Question[]
@@ -41,7 +41,7 @@ export function BottomAnswerBar({ questions, answers, onSubmit }: BottomAnswerBa
         <span className="text-[0.68rem] text-ink-muted font-mono tabular-nums">
           {answered}/{questions.length}
         </span>
-        <Button size="sm" variant="secondary" onClick={onSubmit}>
+        <Button size="sm" variant="secondary" onPress={onSubmit}>
           交卷
         </Button>
       </div>

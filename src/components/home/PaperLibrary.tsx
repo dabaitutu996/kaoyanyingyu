@@ -1,14 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { Route } from 'next'
-import Link from 'next/link'
 import { ContinueLastCard } from '@/components/home/ContinueLastCard'
 import { ExamTabs } from '@/components/home/ExamTabs'
 import { YearCard } from '@/components/home/YearCard'
-import { CheckinIcon } from '@/components/checkin/CheckinIcon'
-import { Reveal } from '@/components/shared/Reveal'
 import type { ExamType } from '@/lib/exam-set'
+import { BookOpen } from 'lucide-react'
 
 interface YearGroup {
   year: number
@@ -33,9 +30,9 @@ export function PaperLibrary({ defaultExam }: PaperLibraryProps) {
         return cached
       }
     }
-
     return defaultExam
   })
+  
   const [years, setYears] = useState<YearGroup[]>([])
   const [last, setLast] = useState<{
     year: number | null
@@ -70,167 +67,89 @@ export function PaperLibrary({ defaultExam }: PaperLibraryProps) {
     (count, group) => count + group.papers.filter((paper) => paper.status === 'in_progress').length,
     0
   )
-  const quickHref =
-    last?.year && last.examType && last.section
-      ? (`/reader/${last.year}/${last.examType.replace('english_', 'english-')}/${last.section}` as Route)
-      : null
 
   return (
-    <div className="page-shell min-h-[100dvh]">
-      <Reveal className="flex justify-center lg:justify-start">
-        <div className="floating-pill w-full max-w-max flex-wrap justify-between gap-4 lg:flex-nowrap">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-sm font-semibold text-[#fff8f1]">
-              EN
-            </div>
-            <div>
-              <div className="text-[11px] uppercase tracking-[0.24em] text-ink-muted">Graduate English</div>
-              <div className="text-sm font-medium text-ink">真题阅读工作台</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="rounded-full bg-white/60 px-4 py-2 text-[11px] uppercase tracking-[0.22em] text-ink-muted">
-              V1 Library
-            </span>
-            <CheckinIcon />
-          </div>
+    <div className="max-w-6xl mx-auto px-4 md:px-6 space-y-8 relative">
+      {/* Background ambient light blobs to enrich visual colors */}
+      <div className="absolute top-[-100px] left-1/4 w-96 h-96 bg-accent-500/10 rounded-full blur-3xl -z-10 pointer-events-none" />
+      <div className="absolute top-[200px] right-1/4 w-[400px] h-[400px] bg-rose-500/5 dark:bg-purple-500/5 rounded-full blur-3xl -z-10 pointer-events-none" />
+
+      {/* Premium Top Alert Countdown Banner */}
+      <div className="rounded-[14px] border border-accent/25 bg-accent-bg px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs animate-in fade-in slide-in-from-top-3 duration-500">
+        <div className="flex items-center gap-2.5 text-xs text-accent font-medium">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-white font-bold text-xs animate-pulse">
+            ⚡
+          </span>
+          <span>
+            距离 <strong>2026 年考研</strong> 还有 <strong className="text-sm font-extrabold font-mono text-accent">{213}</strong> 天！保持专注，每日精读，一战成硕！
+          </span>
         </div>
-      </Reveal>
+        <span className="text-[10px] font-bold uppercase tracking-wider bg-accent/10 text-accent px-2 py-0.5 rounded-full border border-accent/20">
+          Target 2026
+        </span>
+      </div>
 
-      <section className="grid gap-6 py-10 md:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-end lg:gap-8">
-        <Reveal className="space-y-8">
-          <div className="space-y-6">
-            <span className="eyebrow">Curated Practice</span>
-            <div className="space-y-5">
-              <h1 className="headline-display text-ink">让卷子重新成为主角。</h1>
-              <p className="max-w-2xl text-base leading-8 text-ink-light md:text-lg">
-                这里不是那种堆满功能按钮的题库站。你先选年份，再选 section，查词、计时、答题和打卡自然接上，
-                每一步都留白、克制、可持续。
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            {quickHref ? (
-              <Link href={quickHref} className="premium-button group w-full justify-between sm:w-auto">
-                <span>回到上次进度</span>
-                <span className="icon-island" aria-hidden="true">
-                  ↗
-                </span>
-              </Link>
-            ) : (
-              <a href="#year-grid" className="premium-button group w-full justify-between sm:w-auto">
-                <span>开始挑一套真题</span>
-                <span className="icon-island" aria-hidden="true">
-                  ↗
-                </span>
-              </a>
-            )}
-            <Link href="/upload" className="premium-button-secondary group w-full justify-between sm:w-auto">
-              <span>上传自己的资料</span>
-              <span className="icon-island" aria-hidden="true">
-                ↗
-              </span>
-            </Link>
-          </div>
-        </Reveal>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <Reveal className="double-shell md:col-span-2">
-            <div className="double-core grid gap-4 p-6 md:grid-cols-[1.1fr_0.9fr] md:p-7">
-              <div>
-                <div className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">Coverage</div>
-                <div className="mt-4 text-[2.6rem] leading-none font-semibold text-ink">{totalSections || '—'}</div>
-                <p className="mt-3 max-w-sm text-sm leading-6 text-ink-light">当前科目可直接进入的 section 总数。</p>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-[1.5rem] bg-white/60 p-4">
-                  <div className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">Completed</div>
-                  <div className="mt-3 text-3xl font-semibold text-ink">{completedSections}</div>
-                </div>
-                <div className="rounded-[1.5rem] bg-white/60 p-4">
-                  <div className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">In Progress</div>
-                  <div className="mt-3 text-3xl font-semibold text-ink">{activeSections}</div>
-                </div>
-              </div>
-            </div>
-          </Reveal>
-
-          <Reveal className="double-shell" delay={120}>
-            <div className="double-core min-h-[208px] p-6">
-              <div className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">Reading Ritual</div>
-              <div className="mt-4 text-2xl font-semibold text-ink">单栏阅读，注意力不被打碎。</div>
-              <p className="mt-3 text-sm leading-6 text-ink-light">从题库入口到答题工作台，始终维持一个清楚、安静的主视线。</p>
-            </div>
-          </Reveal>
-
-          <Reveal className="double-shell" delay={220}>
-            <div className="double-core min-h-[208px] p-6">
-              <div className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">Progress Memory</div>
-              <div className="mt-4 text-2xl font-semibold text-ink">恢复上次进度，不重新找入口。</div>
-              <p className="mt-3 text-sm leading-6 text-ink-light">未完成 section 的节奏会被记住，你回来就能续上。</p>
-            </div>
-          </Reveal>
+      {/* Greetings area with inline compact progress statistics */}
+      <section className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-border pb-6 select-none">
+        <div className="space-y-1.5">
+          <span className="eyebrow">Workspace</span>
+          <h1 className="text-2xl font-bold text-ink tracking-tight">早上好，离真题解构还有一步</h1>
+          <p className="text-xs text-ink-muted font-medium">
+            共 {totalSections} 个 Section • 已练习 {completedSections} 个 • 进行中 {activeSections} 个 • 覆盖率 {totalSections ? Math.round((completedSections / totalSections) * 100) : 0}%
+          </p>
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[0.42fr_0.58fr] lg:gap-8">
-        <div className="space-y-6">
-          <Reveal>
-            <ExamTabs
-              value={exam}
-              onChange={(value) => {
-                setExam(value)
-              }}
-            />
-          </Reveal>
+      {/* Full-width Category Tabs */}
+      <div className="bg-paper border border-border rounded-container p-5 space-y-4 shadow-xs">
+        <span className="text-[10px] font-mono font-bold tracking-widest text-ink-muted uppercase block">科目分类</span>
+        <ExamTabs value={exam} onChange={(value) => setExam(value)} />
+      </div>
 
-          {last ? (
-            <Reveal delay={120}>
-              <ContinueLastCard last={last} />
-            </Reveal>
-          ) : null}
+      {/* Continue last progress (Full Width) */}
+      {last && (
+        <div className="space-y-2.5">
+          <span className="text-[10px] font-mono font-bold tracking-widest text-ink-muted uppercase block pl-1">上次未完成</span>
+          <ContinueLastCard last={last} />
+        </div>
+      )}
 
-          <Reveal className="double-shell" delay={180}>
-            <div className="double-core space-y-4 p-6 md:p-7">
-              <div className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">Study Protocol</div>
-              <div className="text-2xl font-semibold text-ink">先选卷，再进 section。</div>
-              <p className="text-sm leading-6 text-ink-light">
-                题库页不替你做太多决定，只把有效入口铺开。你决定今天刷哪一年、哪一节，工具在进入后再出现。
-              </p>
+      {/* Grid of test booklets (Full Width, 5 columns responsive) */}
+      <div className="space-y-4">
+        <span className="text-[10px] font-mono font-bold tracking-widest text-ink-muted uppercase block pl-1">历年真题试卷集</span>
+        
+        {loading ? (
+          <div className="grid gap-6 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="aspect-[3/4.2] border border-border bg-paper rounded-container animate-pulse p-4 flex flex-col justify-between">
+                <div className="h-4 w-2/3 bg-border/60 rounded" />
+                <div className="h-6 w-full bg-border/40 rounded" />
+              </div>
+            ))}
+          </div>
+        ) : years.length === 0 ? (
+          <div className="border border-border bg-surface rounded-container p-8 text-center space-y-4 shadow-xs">
+            <BookOpen className="w-12 h-12 text-ink-muted/30 mx-auto stroke-[1.5]" />
+            <div className="space-y-1">
+              <h3 className="font-sans text-lg font-bold text-ink">该科目没有题库内容</h3>
+              <p className="text-xs text-ink-muted">目前暂未上线该分类的真题。请切换至另一科，或在右上角导入您的试卷。</p>
             </div>
-          </Reveal>
-        </div>
+          </div>
+        ) : (
+          <div className="grid gap-6 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {years.map((group) => (
+              <YearCard
+                key={`${exam}-${group.year}`}
+                year={group.year}
+                examType={exam}
+                isNew={group.isNew}
+                papers={group.papers}
+              />
+            ))}
+          </div>
+        )}
+      </div>
 
-        <div id="year-grid" className="space-y-5">
-          {loading ? (
-            <Reveal className="double-shell">
-              <div className="double-core space-y-4 p-6 md:p-8">
-                <div className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">Loading Library</div>
-                <div className="h-16 rounded-[1.5rem] bg-white/60" />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="h-28 rounded-[1.5rem] bg-white/60" />
-                  <div className="h-28 rounded-[1.5rem] bg-white/60" />
-                </div>
-              </div>
-            </Reveal>
-          ) : years.length === 0 ? (
-            <Reveal className="double-shell">
-              <div className="double-core p-8">
-                <div className="text-[11px] uppercase tracking-[0.22em] text-ink-muted">Empty State</div>
-                <div className="mt-4 text-3xl font-semibold text-ink">这一科还没有题库内容。</div>
-                <p className="mt-3 max-w-xl text-sm leading-6 text-ink-light">先切到另一科，或者去上传你自己的资料。</p>
-              </div>
-            </Reveal>
-          ) : (
-            years.map((group, index) => (
-              <Reveal key={`${exam}-${group.year}`} delay={index * 80}>
-                <YearCard year={group.year} examType={exam} isNew={group.isNew} papers={group.papers} />
-              </Reveal>
-            ))
-          )}
-        </div>
-      </section>
     </div>
   )
 }

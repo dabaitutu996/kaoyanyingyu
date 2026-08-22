@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button"
+import { Button } from "@heroui/react"
 import type { Dispatch, SetStateAction } from "react"
 import type { useTimer } from "@/hooks/use-timer"
 import type { Passage } from "@/data/sample-data"
@@ -54,52 +54,58 @@ export function CommandBar({
       <div className="hidden md:block w-px h-5 bg-border mx-1" />
 
       <div className="hidden sm:grid grid-cols-2 h-8 bg-surface rounded-full text-[0.72rem] border border-border p-0.5 leading-none">
-        <button
-          className={`h-7 min-w-[72px] px-3 rounded-full transition-colors flex items-center justify-center whitespace-nowrap ${
+        <Button
+          variant={mode === "practice" ? "secondary" : "ghost"}
+          className={`h-7 min-w-[72px] px-3 rounded-full transition-colors flex items-center justify-center whitespace-nowrap border-0 ${
             mode === "practice"
               ? "bg-paper text-ink font-medium shadow-xs"
               : "text-ink-muted hover:text-ink"
           }`}
-          onClick={() => onModeChange("practice")}
+          onPress={() => onModeChange("practice")}
         >
           练习模式
-        </button>
-        <button
-          className={`h-7 min-w-[72px] px-3 rounded-full transition-colors flex items-center justify-center whitespace-nowrap ${
+        </Button>
+        <Button
+          variant={mode === "exam" ? "secondary" : "ghost"}
+          className={`h-7 min-w-[72px] px-3 rounded-full transition-colors flex items-center justify-center whitespace-nowrap border-0 ${
             mode === "exam"
               ? "bg-paper text-ink font-medium shadow-xs"
               : "text-ink-muted hover:text-ink"
           }`}
-          onClick={() => onModeChange("exam")}
+          onPress={() => onModeChange("exam")}
         >
           考试模式
-        </button>
+        </Button>
       </div>
 
       <div className="flex-1" />
 
       <div className="flex items-center gap-1">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => onZoomChange((value) => Math.max(0.8, value - 0.1))}
-          title="缩小"
-          className="text-ink-muted hover:text-ink hover:bg-surface text-[0.72rem] font-sans"
-        >
-          A-
-        </Button>
+        <span title="缩小">
+          <Button
+            variant="ghost"
+            size="sm"
+            isIconOnly
+            onPress={() => onZoomChange((value) => Math.max(0.8, value - 0.1))}
+            className="text-ink-muted hover:text-ink hover:bg-surface text-[0.72rem] font-sans w-7 h-7 min-w-7"
+          >
+            A-
+          </Button>
+        </span>
         <span className="text-[0.68rem] text-ink-muted font-sans min-w-[32px] text-center">
           {Math.round(zoom * 100)}%
         </span>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => onZoomChange((value) => Math.min(1.5, value + 0.1))}
-          title="放大"
-          className="text-ink-muted hover:text-ink hover:bg-surface text-[0.72rem] font-sans"
-        >
-          A+
-        </Button>
+        <span title="放大">
+          <Button
+            variant="ghost"
+            size="sm"
+            isIconOnly
+            onPress={() => onZoomChange((value) => Math.min(1.5, value + 0.1))}
+            className="text-ink-muted hover:text-ink hover:bg-surface text-[0.72rem] font-sans w-7 h-7 min-w-7"
+          >
+            A+
+          </Button>
+        </span>
       </div>
 
       <div className="flex items-center gap-2">
@@ -112,43 +118,49 @@ export function CommandBar({
           <span className="min-w-[56px] text-center">{timer.display}</span>
         </div>
         <div className="flex gap-0.5">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={timer.start}
-            disabled={timer.running}
-            title="Start timer"
-            className="text-ink-muted hover:text-ink hover:bg-surface"
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
-              <path d="M2 1l9 5-9 5z" />
-            </svg>
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={timer.pause}
-            disabled={!timer.running}
-            title="Pause timer"
-            className="text-ink-muted hover:text-ink hover:bg-surface"
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
-              <rect x="2" y="2" width="3" height="8" rx="0.5" />
-              <rect x="7" y="2" width="3" height="8" rx="0.5" />
-            </svg>
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={timer.reset}
-            title="Reset timer"
-            className="text-ink-muted hover:text-ink hover:bg-surface"
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
-              <path d="M1.5 2v3h3" />
-              <path d="M1.5 5A4.5 4.5 0 1 1 3 9" />
-            </svg>
-          </Button>
+          <span title="Start timer">
+            <Button
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              onPress={timer.start}
+              isDisabled={timer.running}
+              className="text-ink-muted hover:text-ink hover:bg-surface w-7 h-7 min-w-7"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+                <path d="M2 1l9 5-9 5z" />
+              </svg>
+            </Button>
+          </span>
+          <span title="Pause timer">
+            <Button
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              onPress={timer.pause}
+              isDisabled={!timer.running}
+              className="text-ink-muted hover:text-ink hover:bg-surface w-7 h-7 min-w-7"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+                <rect x="2" y="2" width="3" height="8" rx="0.5" />
+                <rect x="7" y="2" width="3" height="8" rx="0.5" />
+              </svg>
+            </Button>
+          </span>
+          <span title="Reset timer">
+            <Button
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              onPress={timer.reset}
+              className="text-ink-muted hover:text-ink hover:bg-surface w-7 h-7 min-w-7"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
+                <path d="M1.5 2v3h3" />
+                <path d="M1.5 5A4.5 4.5 0 1 1 3 9" />
+              </svg>
+            </Button>
+          </span>
         </div>
       </div>
 

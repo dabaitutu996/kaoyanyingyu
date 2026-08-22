@@ -8,9 +8,13 @@ export default function WordbookPage() {
   const [entries, setEntries] = useState<Array<{ word: string; note: string | null; sourceContext: string | null }>>([])
 
   async function load() {
-    const res = await fetch('/api/wordbook')
-    const data = await res.json()
-    setEntries(data.entries || [])
+    try {
+      const res = await fetch('/api/wordbook')
+      const data = await res.json()
+      setEntries(data.entries || [])
+    } catch {
+      setEntries([])
+    }
   }
 
   useEffect(() => {
@@ -23,9 +27,12 @@ export default function WordbookPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 md:px-6">
-      <div className="space-y-3">
-        <p className="font-sans text-sm uppercase tracking-[0.14em] text-ink-muted">Wordbook</p>
-        <h1 className="text-3xl font-semibold text-ink">生词本</h1>
+      <div>
+        <span className="eyebrow">Vocabulary Book</span>
+        <h1 className="text-3xl font-bold tracking-tight text-ink mt-2">我的生词本</h1>
+        <p className="text-sm text-ink-muted mt-1">
+          记录在真题阅读中标记的词汇，支持英美真人发音与Anki导出。
+        </p>
       </div>
 
       <ExportDialog />
